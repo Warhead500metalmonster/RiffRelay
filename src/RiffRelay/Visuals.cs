@@ -101,6 +101,7 @@ public sealed class LevelMeter : FrameworkElement
 {
     static readonly (int Db, string Text)[] Marks = [(-48, "−48"), (-36, "−36"), (-24, "−24"), (-12, "−12"), (-6, "−6"), (0, "0")];
     double _l = -60, _r = -60, _hold = -60;
+    bool _idle;
     long _holdUntil;
 
     public LevelMeter() => Height = 40;
@@ -112,7 +113,10 @@ public sealed class LevelMeter : FrameworkElement
         long now = Environment.TickCount64;
         if (m >= _hold) { _hold = m; _holdUntil = now + 1500; }
         else if (now > _holdUntil) _hold = Math.Max(m, _hold - 1);
-        InvalidateVisual();
+        // Ses yokken aynı görüntüyü yeniden çizme.
+        bool idle = m <= -60 && _hold <= -60;
+        if (!idle || !_idle) InvalidateVisual();
+        _idle = idle;
     }
 
     static double Fall(double db, float p) => Math.Max(Math.Max(-60, db - 1.2), 20 * Math.Log10(Math.Max(p, 1e-6)));
