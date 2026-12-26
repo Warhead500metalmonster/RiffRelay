@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+Releases/
+*.user
+ayarlar.json
+*.wav
+*.exe

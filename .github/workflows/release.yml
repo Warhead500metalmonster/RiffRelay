@@ -1,0 +1,33 @@
+# v1.2.3 biçiminde bir etiket gönderilince test eder, kurulum dosyasını üretir ve yayınlar.
+name: Release
+on:
+  push: { tags: ['v*.*.*'] }
+permissions: { contents: write }
+env:
+  REPO: https://github.com/${{ github.repository }}
+  VPK: 1.2.161
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test tests/RiffRelay.Tests -c Release
+      - name: Publish
+        run: |
+          $v = $env:GITHUB_REF_NAME.Substring(1)
+          "VERSION=$v" >> $env:GITHUB_ENV
+          dotnet publish src/RiffRelay -c Release -r win-x64 --self-contained -p:PublishReadyToRun=true "-p:Version=$v" -o publish
+      - name: Package
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          dotnet tool install -g vpk --version $env:VPK
+          # Önceki sürüm varsa indir; böylece güncellemede yalnızca fark iner.
+          vpk download github --repoUrl $env:REPO --token $env:GH_TOKEN
+          if ($LASTEXITCODE -ne 0) { Write-Host "Önceki sürüm yok." }
+          vpk pack --packId RiffRelay --packVersion $env:VERSION --packDir publish --mainExe RiffRelay.exe --packTitle RiffRelay --packAuthors RiffRelay --icon src/RiffRelay/app.ico --releaseNotes RELEASE_NOTES.md --shortcuts Desktop,StartMenuRoot
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          vpk upload github --repoUrl $env:REPO --token $env:GH_TOKEN --publish --releaseName "RiffRelay $env:VERSION" --tag $env:GITHUB_REF_NAME
+          exit $LASTEXITCODE

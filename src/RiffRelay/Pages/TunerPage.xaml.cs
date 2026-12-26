@@ -1,0 +1,97 @@
+using System.Windows;
+using System.Windows.Controls;
+using RiffRelay.Audio;
+
+namespace RiffRelay.Pages;
+
+public partial class TunerPage
+{
+    static readonly (string Note, int Oct, string Name)[] Std =
+        [("E", 2, "6. tel"), ("A", 2, "5. tel"), ("D", 3, "4. tel"), ("G", 3, "3. tel"), ("B", 3, "2. tel"), ("E", 4, "1. tel")];
+    readonly Border[] _chips = new Border[6];
+    readonly List<double> _recent = [];
+    Settings _set = new();
+    float[] _buf = [];
+    bool _busy;
+    long _lastHeard;
+    double? _hz;
+
+    public event Action? Changed;
+
+    public TunerPage()
+    {
+        InitializeComponent();
+        for (int i = 0; i < 6; i++)
+        {
+            var (n, _, name) = Std[i];
+            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            sp.Children.Add(new TextBlock { Text = n, FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = name, Style = (Style)FindResource("Label"), FontSize = 12 });
+            _chips[i] = new Border { Child = sp, CornerRadius = new(8), Margin = new(4, 0, 4, 0), Padding = new(0, 8, 0, 9), BorderThickness = new(1.5), Background = (System.Windows.Media.Brush)FindResource("Card") };
+            Strings.Children.Add(_chips[i]);
+        }
+    }
+
+    public void Init(Settings s) { _set = s; MuteSwitch.IsChecked = s.TunerMute; ShowA4(); }
+    void ShowA4() => A4Text.Text = $"{_set.A4:F0} Hz";
+
+    void A4_Click(object s, RoutedEventArgs e)
+    {
+        _set.A4 = Math.Clamp(_set.A4 + int.Parse((string)((Button)s).Tag), 415, 466);
+        ShowA4(); Changed?.Invoke();
+    }
+
+    void Mute_Click(object s, RoutedEventArgs e) { _set.TunerMute = MuteSwitch.IsChecked == true; Changed?.Invoke(); }
+
+    public async void Tick(AudioEngine? en)
+    {
+        if (_busy) return;
+        if (en == null || en.InRate == 0) { _hz = null; Clear("Önce aşağıdan Başlat'a bas"); return; }
+        _busy = true;
+        try
+        {
+            int need = PitchDetector.SamplesNeeded(en.InRate), rate = en.InRate;
+            if (_buf.Length != need) _buf = new float[need];
+            double? hz = en.Tap.CopyLatest(_buf) ? await Task.Run(() => PitchDetector.Detect(_buf, rate)) : null;
+            Show(hz);
+        }
+        finally { _busy = false; }
+    }
+
+    void Show(double? hz)
+    {
+        long now = Environment.TickCount64;
+        if (hz is double h)
+        {
+            if (_recent.Count > 0 && Math.Abs(1200 * Math.Log2(h / _recent[^1])) > 80) _recent.Clear();
+            _recent.Add(h);
+            if (_recent.Count > 7) _recent.RemoveAt(0);
+            if (_recent.Count < 2) return;
+            _hz = _recent.Order().ElementAt(_recent.Count / 2);
+            _lastHeard = now;
+        }
+        else if (now - _lastHeard > 2500) { _hz = null; _recent.Clear(); Clear("Bir tele tek başına vur"); return; }
+        if (_hz is not double f) return;
+
+        bool live = now - _lastHeard < 400;
+        var n = Note.FromHz(f, _set.A4);
+        bool ok = Math.Abs(n.Cents) <= 4;
+        NoteText.Text = n.Name; OctText.Text = n.Octave.ToString();
+        NoteText.Foreground = !live ? Draw.Dim : ok ? Draw.Green : Draw.Fg;
+        Scale.Show(n.Cents, live);
+        AdviceText.Text = ok ? "Akort tamam" : n.Cents < 0 ? "Pes: teli biraz sık" : "Tiz: teli biraz gevşet";
+        AdviceText.Foreground = ok ? Draw.Green : Draw.Amber;
+        HzText.Text = $"{f:F1} Hz   {(n.Cents < 0 ? "−" : "+")}{Math.Abs(n.Cents):F0} cent";
+        int near = Enumerable.Range(0, 6).FirstOrDefault(i => Std[i].Note == n.Name && Std[i].Oct == n.Octave, -1);
+        for (int i = 0; i < 6; i++) _chips[i].BorderBrush = i == near ? (ok ? Draw.Green : Draw.Amber) : System.Windows.Media.Brushes.Transparent;
+    }
+
+    void Clear(string advice)
+    {
+        if (AdviceText.Text == advice) return;
+        NoteText.Text = "–"; NoteText.Foreground = Draw.Dim; OctText.Text = ""; HzText.Text = " ";
+        AdviceText.Text = advice; AdviceText.Foreground = Draw.Dim;
+        Scale.Show(null, false);
+        foreach (var c in _chips) c.BorderBrush = System.Windows.Media.Brushes.Transparent;
+    }
+}

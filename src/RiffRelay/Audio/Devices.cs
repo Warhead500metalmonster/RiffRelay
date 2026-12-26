@@ -1,0 +1,49 @@
+using NAudio.CoreAudioApi;
+
+namespace RiffRelay.Audio;
+
+public sealed record DeviceInfo(string Id, string Name)
+{
+    public bool IsPocketMaster => Name.Contains("Pocket Master", StringComparison.OrdinalIgnoreCase)
+                               || Name.Contains("Sonicake", StringComparison.OrdinalIgnoreCase);
+    public override string ToString() => Name;
+}
+
+public sealed record DeviceSnapshot(IReadOnlyList<DeviceInfo> Inputs, IReadOnlyList<DeviceInfo> Outputs, string? DefaultOutputId);
+
+public static class Devices
+{
+    // Ses > Kayıt > Özellikler > Dinle sekmesindeki "Bu aygıtı dinle" kutusu.
+    static readonly PropertyKey ListenKey = new(new Guid("24dbb0fc-9311-4b3d-9cf0-18ff155639d4"), 1);
+
+    public static DeviceSnapshot Snapshot()
+    {
+        using var en = new MMDeviceEnumerator();
+        string? def = null;
+        if (en.TryGetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out var d) && d != null)
+            using (d) def = d.ID;
+        return new(List(en, DataFlow.Capture), List(en, DataFlow.Render), def);
+    }
+
+    static List<DeviceInfo> List(MMDeviceEnumerator en, DataFlow flow)
+    {
+        var list = new List<DeviceInfo>();
+        using var all = en.EnumerateAudioEndPoints(flow, DeviceState.Active);
+        foreach (var dev in all)
+            using (dev)
+                try { list.Add(new(dev.ID, dev.FriendlyName)); } catch { /* listelenirken çıkarıldı */ }
+        return list;
+    }
+
+    /// <summary>true/false: Windows'taki değer; null: okunamadı veya hiç ayarlanmamış.</summary>
+    public static bool? IsListenEnabled(string inputId)
+    {
+        try
+        {
+            using var en = new MMDeviceEnumerator();
+            using var dev = en.GetDevice(inputId);
+            return dev.Properties.TryGetValue<bool>(ListenKey, out var v) ? v : null;
+        }
+        catch { return null; }
+    }
+}
