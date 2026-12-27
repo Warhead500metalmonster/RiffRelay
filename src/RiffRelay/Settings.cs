@@ -16,6 +16,9 @@ public sealed class Settings
     public string? OutputName { get; set; }
     public double Volume { get; set; } = 100;
     public bool Muted { get; set; }
+    public bool GuitarMuted { get; set; }
+    public bool TrackMuted { get; set; }
+    public bool MetroMuted { get; set; }
     public LatencyMode Mode { get; set; } = LatencyMode.Dusuk;
     public bool AutoStart { get; set; }
     public bool TopMost { get; set; }

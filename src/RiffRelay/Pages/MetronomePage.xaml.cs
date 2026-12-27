@@ -72,7 +72,11 @@ public partial class MetronomePage
         if (_taps.Count >= 3) BpmSlider.Value = Math.Clamp(60000.0 * (_taps.Count - 1) / (_taps[^1] - _taps[0]), 30, 260);
     }
 
-    async void Toggle_Click(object s, RoutedEventArgs e)
+    public float TakePeak() => _m.TakePeak();
+    public void SetVolume(double v) => MetroVol.Value = v;
+    void Toggle_Click(object s, RoutedEventArgs e) => Toggle();
+
+    public async void Toggle()
     {
         if (Running) { await Stop(); return; }
         await Start();

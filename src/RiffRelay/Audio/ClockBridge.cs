@@ -70,8 +70,8 @@ public sealed class ClockBridge
         int frames = output.Length / 2;
         long written, stamp;
         lock (_stampLock) { written = _written; stamp = _stamp; }
-        // İlk çeyrek saniye aygıtlar düzensiz paket gönderir; oturmalarını bekle.
-        if (written < _inRate * 0.25) { output.Clear(); return; }
+        // İlk yarım saniye aygıtlar düzensiz paket gönderir; oturmalarını bekle.
+        if (written < _inRate * 0.5) { output.Clear(); return; }
 
         // Son paketten beri aygıtın içinde biriken sesi de say; yoksa ölçüm paket boyu kadar zıplar.
         double elapsed = Math.Clamp((now - stamp) * _inRate / Stopwatch.Frequency, 0, _maxElapsed);

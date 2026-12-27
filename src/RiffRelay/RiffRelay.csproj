@@ -14,7 +14,7 @@
     <AssemblyTitle>RiffRelay</AssemblyTitle>
     <Company>RiffRelay</Company>
     <Description>Sonicake Pocket Master için canlı gitar dinleme ve Discord paylaşımı</Description>
-    <Version>3.0.1</Version>
+    <Version>3.1.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
   </PropertyGroup>

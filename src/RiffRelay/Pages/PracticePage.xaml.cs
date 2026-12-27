@@ -76,7 +76,15 @@ public partial class PracticePage
         finally { _busy = false; OpenBtn.IsEnabled = true; }
     }
 
-    async void Play_Click(object s, RoutedEventArgs e)
+    public bool HasTrack => _t != null;
+    public bool Playing => _t?.Playing == true;
+    public string Title => TrackName.Text;
+    public string Clock => _t is { } t ? $"{Time(t.Position)} / {Time(t.Length)}" : "";
+    public float TakePeak() => _t?.TakePeak() ?? 0;
+    public void SetVolume(double v) => TrackVol.Value = v;
+    void Play_Click(object s, RoutedEventArgs e) => TogglePlay();
+
+    public async void TogglePlay()
     {
         if (_t is not { } t || _busy) return;
         if (t.Playing) { t.Playing = false; return; }

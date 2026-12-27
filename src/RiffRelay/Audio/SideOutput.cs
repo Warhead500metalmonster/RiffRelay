@@ -37,6 +37,8 @@ public sealed class Metronome : IWaveProvider
 {
     const int Rate = 48000, ClickLen = Rate * 45 / 1000;
     double _phase = 1; // ilk karede hemen vur
+    float _peak;
+    public float TakePeak() { float p = _peak; _peak = 0; return p; }
     int _beat = -1, _pos = ClickLen;
     volatile float _bpm = 100, _gain = 0.5f;
     volatile int _beats = 4, _shown = -1;
@@ -70,6 +72,7 @@ public sealed class Metronome : IWaveProvider
                 _pos++;
             }
             f[i] = f[i + 1] = v;
+            if (v > _peak) _peak = v;
             _phase += step;
         }
         return buffer.Length;

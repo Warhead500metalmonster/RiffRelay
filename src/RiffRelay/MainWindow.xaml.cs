@@ -29,22 +29,23 @@ public partial class MainWindow : Window
     AudioEngine? _engine;
     EngineOptions? _running;
     DeviceSnapshot _snap = new([], [], null);
-    bool _saveSoon, _want, _busy, _loading = true, _closing;
+    bool _barMetro, _saveSoon, _want, _busy, _loading = true, _closing;
     volatile bool _dirty = true;
     long _retryAt, _listenAt, _clipUntil;
     string? _fault;
     bool? _listen;
-    int _frame, _loggedDrops, _gcs;
+    int _frame, _loggedDrops, _sweeps;
+    long _sweepAt;
+    double _maxPause, _sumPause;
 
     public MainWindow()
     {
         InitializeComponent();
-        Width = Math.Min(_set.Width ?? Width, SystemParameters.WorkArea.Width);
-        Height = Math.Min(_set.Height ?? Height, SystemParameters.WorkArea.Height);
+        Width = Math.Min(Math.Max(_set.Width ?? 0, Width), SystemParameters.WorkArea.Width);
+        Height = Math.Min(Math.Max(_set.Height ?? 0, Height), SystemParameters.WorkArea.Height);
         Topmost = _set.TopMost;
         TopSwitch.IsChecked = _set.TopMost; KeySwitch.IsChecked = _set.GlobalMuteKey; UpdSwitch.IsChecked = _set.AutoUpdate; AutoSwitch.IsChecked = _set.AutoStart;
         VersionText.Text = $"RiffRelay {typeof(App).Assembly.GetName().Version?.ToString(3)}";
-        VolSlider.Value = Math.Clamp(_set.Volume, 0, 200);
         (_set.Mode switch { LatencyMode.Dusuk => ModeLow, LatencyMode.Normal => ModeNormal, _ => ModeSafe }).IsChecked = true;
         RestorePosition();
         Tuner.Init(_set); Metro.Init(_set); Practice.Init(_set);
@@ -52,8 +53,14 @@ public partial class MainWindow : Window
         Takes.OutputId = Metro.OutputId = Practice.OutputId = () => ResolveOutput()?.Id;
         Takes.ActiveFile = () => _engine?.Recorder?.Path;
         Tuner.Changed += () => { _saveSoon = true; ApplyGain(); };
-        Metro.Changed += () => _saveSoon = true;
-        Practice.Changed += () => _saveSoon = true;
+        Metro.Changed += () => { _saveSoon = true; ShowMixer(); };
+        Practice.Changed += () => { _saveSoon = true; ShowMixer(); };
+        ChGuitar.VolumeChanged += v => { _set.Volume = v; _saveSoon = true; ApplyGain(); };
+        ChGuitar.MuteChanged += m => { _set.GuitarMuted = m; _saveSoon = true; ApplyGain(); ShowMixer(); };
+        ChTrack.VolumeChanged += v => Practice.SetVolume(v);
+        ChTrack.MuteChanged += m => { _set.TrackMuted = m; _saveSoon = true; ShowMute(); };
+        ChMetro.VolumeChanged += v => Metro.SetVolume(v);
+        ChMetro.MuteChanged += m => { _set.MetroMuted = m; _saveSoon = true; ShowMute(); };
         _upd.Changed += ShowUpdate;
         NavPlay.IsChecked = true;
         ShowMute();
@@ -85,10 +92,21 @@ public partial class MainWindow : Window
     // Başlık çubuğu uygulamayla aynı renkte olsun (Windows 11).
     void DarkTitleBar()
     {
-        int color = 0x100D0C; // BGR
+        int color = 0x0E0C0B; // BGR
         DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 35, ref color, 4);
     }
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
+
+    void Min_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    void Max_Click(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    void Close_Click(object s, RoutedEventArgs e) => Close();
+    void Window_StateChanged(object? s, EventArgs e)
+    {
+        bool max = WindowState == WindowState.Maximized;
+        // Windows, büyütülmüş pencereyi kenarlık kadar ekranın dışına taşırır.
+        Shell.Margin = new Thickness(max ? SystemParameters.WindowResizeBorderThickness.Left + 4 : 0);
+        MaxBtn.Content = max ? "\uE923" : "\uE922";
+    }
 
     // ---- Sayfalar ----
 
@@ -196,15 +214,15 @@ public partial class MainWindow : Window
         _loading = true;
         try
         {
-            var ins = _snap.Inputs.Select(d => new Item(d.Id, d.Name, d)).ToList();
+            var ins = _snap.Inputs.Select(d => new Item(d.Id, d.ShortName, d)).ToList();
             var cur = ResolveInput();
             if (cur == null) ins.Insert(0, new(_set.InputId, _set.InputId == null ? "Pocket Master (takılı değil)" : $"{_set.InputName} (takılı değil)", null));
             InputBox.ItemsSource = ins;
             InputBox.SelectedItem = cur == null ? ins[0] : ins.First(i => i.Id == cur.Id);
 
             var def = _snap.Outputs.FirstOrDefault(d => d.Id == _snap.DefaultOutputId);
-            var outs = new List<Item> { new(null, $"Windows varsayılanı: {def?.Name ?? "yok"}", null) };
-            outs.AddRange(_snap.Outputs.Select(d => new Item(d.Id, d.Name, d)));
+            var outs = new List<Item> { new(null, $"Windows varsayılanı: {def?.ShortName ?? "yok"}", null) };
+            outs.AddRange(_snap.Outputs.Select(d => new Item(d.Id, d.ShortName, d)));
             var o = ResolveOutput();
             if (_set.OutputId != null && o == null) outs.Add(new(_set.OutputId, $"{_set.OutputName} (takılı değil)", null));
             OutputBox.ItemsSource = outs;
@@ -286,6 +304,9 @@ public partial class MainWindow : Window
                     await Task.Run(() => { GC.Collect(2, GCCollectionMode.Forced, true, true); en.Start(); });
                     en.Gain = CurrentGain;
                     _engine = en; _running = opt; _fault = null;
+                    // Köprü ilk yarım saniye sessizdir; en uzun süren ilk temizlikler o arada bitsin.
+                    for (int n = 0; n < 3; n++) { GC.Collect(1, GCCollectionMode.Forced, true); await Task.Delay(40); }
+                    _sweepAt = Environment.TickCount64 + 1000;
                 }
                 catch (Exception e)
                 {
@@ -327,10 +348,26 @@ public partial class MainWindow : Window
         _ => e is TimeoutException or NotSupportedException ? e.Message : $"Ses aygıtı açılamadı ({e.HResult:X8})."
     };
 
+    // Bellek temizliği sırasında canlı ses bekler. Birikip 10-20 ms sürmesine izin vermek yerine
+    // saniyede bir, birikmeden yapılır; her biri 1 ms'nin çok altında kalır.
+    void SweepMemory()
+    {
+        long now = Environment.TickCount64;
+        if (now < _sweepAt) return;
+        _sweepAt = now + 1000;
+        GC.Collect(++_sweeps % 20 == 0 ? 1 : 0, GCCollectionMode.Forced, true);
+        if (Program.Profile == null) return;
+        double ms = GC.GetGCMemoryInfo(GCKind.Any).PauseDurations[0].TotalMilliseconds;
+        _maxPause = Math.Max(_maxPause, ms); _sumPause += ms;
+        if (_sweeps % 30 == 0) { Log.Write($"Temizlik: {_sweeps} kez, ortalama {_sumPause / 30:F2} ms, en uzun {_maxPause:F2} ms, toplam GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}"); _maxPause = _sumPause = 0; }
+    }
+
+    static string Short(string s) => s.Length <= 24 ? s : s[..22].TrimEnd() + "…";
+
     void ShowState(DeviceInfo? i, DeviceInfo? o)
     {
         bool run = _engine != null;
-        StartBtn.Content = _want ? "Durdur" : "Başlat";
+        StartBtn.Content = _want ? "Durdur" : "Başlat"; StartBtn.Tag = _want ? "\uEE95" : "\uF5B0";
         StartBtn.Background = (Brush)FindResource(_want ? "Raised" : "Amber");
         StartBtn.Foreground = (Brush)FindResource(_want ? "Fg" : "Ink");
 
@@ -345,21 +382,26 @@ public partial class MainWindow : Window
         if (warn != null) WarnText.Text = warn;
         WarnBox.Visibility = warn == null ? Visibility.Collapsed : Visibility.Visible;
 
-        StatusText.Text = run ? (_set.Muted ? "Susturuldu" : TunerMuting ? "Akort için sessiz" : "Çalışıyor") : _want ? "Aygıt bekleniyor…" : "Durduruldu";
+        StatusText.Text = run ? (_set.Muted ? "Susturuldu" : _set.GuitarMuted ? "Gitar sessiz" : TunerMuting ? "Akort için sessiz" : "Çalışıyor") : _want ? "Aygıt bekleniyor…" : "Durduruldu";
         StatusDot.Fill = (Brush)FindResource(run && CurrentGain > 0 ? "Green" : run || _want ? "Amber" : "Dim");
 
+        PathText.Text = i == null || o == null ? "" : $"{Short(i.DeviceName)}  →  {Short(o.DeviceName)}";
+        TopLat.Text = run ? $"{_engine!.EstimatedLatencyMs:F0} ms" : "";
         LatText.Text = run ? $"{_engine!.EstimatedLatencyMs:F0} ms" : "–";
         int drops = _engine?.Dropouts ?? 0;
         if (drops > _loggedDrops && _engine is { } q)
             Log.Write($"Kesinti: tampon {q.Bridge!.Underruns}, atlama {q.Bridge.Resyncs}, geç {q.LateWakes}; {q.InRate}/{q.InPeriod} -> {q.OutRate}/{q.OutPeriod}; GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}, en uzun duraklama {GC.GetGCMemoryInfo().PauseDurations[0].TotalMilliseconds:F1} ms");
         _loggedDrops = drops;
-        if (Program.Profile != null && GC.CollectionCount(0) != _gcs) { _gcs = GC.CollectionCount(0); Log.Write($"GC {_gcs}: {GC.GetGCMemoryInfo().PauseDurations[0].TotalMilliseconds:F1} ms"); }
-        DropText.Text = drops == 0 ? "Ses takılırsa Normal'i, yine takılırsa Güvenli'yi seç."
-            : $"Başlattığından beri {drops} kısa kesinti oldu. Artıyorsa bir sonraki ayarı seç.";
+        if (run) SweepMemory();
+        DropText.Text = drops == 0 ? run ? "tahmini gecikme. Ses takılırsa Normal'i seç." : "Tahmini gecikme başlatınca görünür."
+            : $"tahmini gecikme. {drops} kısa kesinti oldu, artıyorsa sonraki ayarı seç.";
 
         bool rec = _engine?.Recorder != null;
         RecBtn.IsEnabled = run;
-        RecBtn.Content = rec ? "Kaydı bitir" : "Kaydet";
+        RecBtn.Content = rec ? "Kaydı bitir" : "Kaydet"; RecBtn.Tag = rec ? "\uEE95" : "\uEA3B";
+        BarBpm.Text = $"{_set.Bpm:F0}";
+        BarTrack.Content = Practice.Playing ? "\uF8AE" : "\uF5B0";
+        BarTrackName.Text = Practice.HasTrack ? Practice.Title : "Şarkı seçilmedi"; BarTrackTime.Text = Practice.HasTrack ? Practice.Clock : "Eşlik sayfasından seç";
         RecBtn.Background = rec ? (Brush)FindResource("Red") : (Brush)FindResource("Raised");
         RecTime.Visibility = rec ? Visibility.Visible : Visibility.Collapsed;
         RecTime.Text = rec ? _engine!.Recorder!.Duration.ToString(@"hh\:mm\:ss") : "";
@@ -378,16 +420,7 @@ public partial class MainWindow : Window
 
     bool TunerMuting => _set.TunerMute && NavTuner.IsChecked == true;
     void ApplyGain() { if (_engine != null) _engine.Gain = CurrentGain; }
-    float CurrentGain => _set.Muted || TunerMuting ? 0 : (float)(_set.Volume / 100);
-
-    void Vol_Changed(object s, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (VolText == null) return;
-        VolText.Text = $"%{VolSlider.Value:F0}";
-        if (_loading) return;
-        _set.Volume = VolSlider.Value; _saveSoon = true;
-        ApplyGain();
-    }
+    float CurrentGain => _set.Muted || _set.GuitarMuted || TunerMuting ? 0 : (float)(_set.Volume / 100);
 
     void Mute_Click(object s, RoutedEventArgs e)
     {
@@ -398,11 +431,22 @@ public partial class MainWindow : Window
 
     void ShowMute()
     {
-        Metro.SetMuted(_set.Muted); Takes.SetMuted(_set.Muted); Practice.SetMuted(_set.Muted);
-        MuteBtn.Content = _set.Muted ? "Sesi aç" : "Sustur";
+        Metro.SetMuted(_set.Muted || _set.MetroMuted); Takes.SetMuted(_set.Muted); Practice.SetMuted(_set.Muted || _set.TrackMuted);
+        ShowMixer();
+        MuteBtn.Content = _set.Muted ? "Sesi aç" : "Sustur"; MuteBtn.Tag = _set.Muted ? "\uE74F" : "\uE767";
         MuteBtn.Background = _set.Muted ? (Brush)FindResource("Amber") : (Brush)FindResource("Raised");
         MuteBtn.Foreground = _set.Muted ? (Brush)FindResource("Ink") : (Brush)FindResource("Fg");
     }
+
+    void ShowMixer()
+    {
+        ChGuitar.Show(Math.Clamp(_set.Volume, 0, 200), _set.GuitarMuted);
+        ChTrack.Show(_set.TrackVolume, _set.TrackMuted);
+        ChMetro.Show(_set.MetroVolume, _set.MetroMuted);
+    }
+
+    void BarMetro_Click(object s, RoutedEventArgs e) => Metro.Toggle();
+    void BarTrack_Click(object s, RoutedEventArgs e) { if (Practice.HasTrack) Practice.TogglePlay(); else NavPractice.IsChecked = true; }
 
     static string MusicFolder
     {
@@ -453,13 +497,19 @@ public partial class MainWindow : Window
     void DrawMeters()
     {
         var (l, r, o) = _engine?.TakePeaks() ?? default;
-        if (PagePlay.IsVisible) Meter.Push(l, r);
+        float mt = Metro.TakePeak(), tr = Practice.TakePeak();
+        if (PagePlay.IsVisible) { Meter.Push(l, r); ChGuitar.Push(o); ChMetro.Push(mt); ChTrack.Push(tr); }
         Wave.Push(Math.Max(l, r));
         if (PageTuner.IsVisible && ++_frame % 2 == 0) Tuner.Tick(_engine);
         Metro.Tick(); Takes.Tick(); Practice.Tick();
+        if (_barMetro != Metro.Running)
+        {
+            _barMetro = Metro.Running;
+            BarMetro.Background = _barMetro ? Draw.Amber : Draw.Raised; BarMetro.Foreground = (Brush)FindResource(_barMetro ? "Ink" : "Fg");
+        }
         long now = Environment.TickCount64;
         if (l >= 0.99f || r >= 0.99f) Clip("SES PATLIYOR! Pocket Master'ı kıs");
-        else if (o > 1f) Clip("SES PATLIYOR! Sağ alttan sesi kıs");
+        else if (o > 1f) Clip("SES PATLIYOR! Gitar kanalını kıs");
         if (now > _clipUntil && ClipBox.Visibility == Visibility.Visible) ClipBox.Visibility = Visibility.Hidden;
 
         void Clip(string t) { ClipText.Text = t; ClipBox.Visibility = Visibility.Visible; _clipUntil = now + 2000; }

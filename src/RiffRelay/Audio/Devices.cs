@@ -6,6 +6,16 @@ public sealed record DeviceInfo(string Id, string Name)
 {
     public bool IsPocketMaster => Name.Contains("Pocket Master", StringComparison.OrdinalIgnoreCase)
                                || Name.Contains("Sonicake", StringComparison.OrdinalIgnoreCase);
+    /// <summary>"Hat (Pocket Master Audio)" → "Pocket Master Audio": asıl ad parantezin içindedir.</summary>
+    public string DeviceName
+    {
+        get
+        {
+            int a = Name.IndexOf(" (", StringComparison.Ordinal);
+            return a > 0 && Name.EndsWith(')') ? System.Text.RegularExpressions.Regex.Replace(Name[(a + 2)..^1], @"^\d+- ", "") : Name;
+        }
+    }
+    public string ShortName => DeviceName == Name ? Name : $"{DeviceName} ({Name[..Name.IndexOf(" (", StringComparison.Ordinal)]})";
     public override string ToString() => Name;
 }
 

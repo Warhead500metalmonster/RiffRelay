@@ -31,6 +31,8 @@ public partial class App : Application
         };
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Log.Write("ÇÖKME " + a.ExceptionObject);
         DisablePowerThrottling();
+        // Bellek temizliğini arayüz iş parçacığı yapar ve o sırada ses bekler; başka programlar araya girip bunu uzatmasın.
+        try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High; } catch { }
         Audio.WavRecorder.Prepare();
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         new MainWindow().Show();

@@ -18,6 +18,8 @@ public sealed class PracticeTrack : IWaveProvider
     double _pos;
     bool _jump = true, _playing, _loop;
     double _a = -1, _b = -1;
+    float _peak;
+    public float TakePeak() { float p = _peak; _peak = 0; return p; }
     float _env, _gain = 1, _g = 1;
     double _speed = 1;
 
@@ -87,6 +89,8 @@ public sealed class PracticeTrack : IWaveProvider
                 if (_env <= 0) { o[i..].Clear(); break; }
                 _g += (_gain - _g) * 0.002f;
                 float g = _env * _g;
+                float pk = Math.Abs(_block[_blockPos * 2] * g);
+                if (pk > _peak) _peak = pk;
                 o[i] = _block[_blockPos * 2] * g;
                 o[i + 1] = _block[_blockPos * 2 + 1] * g;
                 _blockPos++;

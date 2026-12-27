@@ -6,7 +6,7 @@ namespace RiffRelay;
 
 static class Draw
 {
-    public static readonly Brush Amber = B("#F0A53C"), Green = B("#43C07A"), Red = B("#E5484D"), Line = B("#2C303A"), Dim = B("#9BA2AF"), Fg = B("#F2F3F5"), Raised = B("#262932");
+    public static readonly Brush Amber = B("#F0A53C"), Green = B("#43C07A"), Red = B("#E5484D"), Line = B("#2A2D34"), Dim = B("#979DA8"), Fg = B("#F2F3F5"), Raised = B("#25272D");
     static Brush B(string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
     static readonly Typeface Face = new("Segoe UI");
     static readonly Dictionary<(string, double, Brush, double), FormattedText> Cache = [];
@@ -27,6 +27,7 @@ static class Draw
 /// </summary>
 public sealed class WaveView : FrameworkElement
 {
+    static readonly (int, string)[] Grid = [(-3, "−3"), (-12, "−12"), (-24, "−24")];
     readonly float[] _h = new float[1024];
     int _n, _step, _bar;
     System.Windows.Media.Imaging.WriteableBitmap? _bmp;
@@ -72,7 +73,7 @@ public sealed class WaveView : FrameworkElement
         // Kısık çalış da görünsün diye dB ölçeği.
         double k = p <= 0.001 ? 0 : Math.Clamp((20 * Math.Log10(p) + 54) / 54, 0, 1);
         int half = Math.Max(1, (int)(k * (h / 2 - 2)));
-        uint color = p >= 0.99f ? 0xFFE5484D : k < 0.02 ? 0xFF2C303A : 0xFFF0A53C;
+        uint color = p >= 0.99f ? 0xFFE5484D : k < 0.02 ? 0xFF2A2D34 : 0xFFF0A53C;
         for (int y = h / 2 - half; y < h / 2 + half; y++)
         {
             bool edge = half > 2 && (y == h / 2 - half || y == h / 2 + half - 1);
@@ -84,7 +85,7 @@ public sealed class WaveView : FrameworkElement
     {
         base.OnRenderSizeChanged(i);
         var d = VisualTreeHelper.GetDpi(this);
-        int w = (int)(ActualWidth * d.DpiScaleX), h = (int)(ActualHeight * d.DpiScaleY);
+        int w = (int)((ActualWidth - 26) * d.DpiScaleX), h = (int)(ActualHeight * d.DpiScaleY);
         _step = Math.Max(4, (int)Math.Round(5 * d.DpiScaleX)); _bar = Math.Max(3, (int)Math.Round(3 * d.DpiScaleX));
         _bmp = w > _step * 2 && h > 8 ? new(w, h, 96 * d.DpiScaleX, 96 * d.DpiScaleY, PixelFormats.Pbgra32, null) : null;
         Redraw(); InvalidateVisual();
@@ -92,7 +93,16 @@ public sealed class WaveView : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (_bmp != null) dc.DrawImage(_bmp, new Rect(0, 0, _bmp.Width, _bmp.Height));
+        double mid = ActualHeight / 2;
+        foreach (var (db, label) in Grid)
+        {
+            double y = (db + 54) / 54.0 * (mid - 2);
+            dc.DrawRectangle(Draw.Raised, null, new Rect(26, mid - y, Math.Max(0, ActualWidth - 26), 1));
+            dc.DrawRectangle(Draw.Raised, null, new Rect(26, mid + y, Math.Max(0, ActualWidth - 26), 1));
+            var t = Draw.Text(label, 10.5, Draw.Dim, this);
+            dc.DrawText(t, new Point(0, mid - y - t.Height / 2));
+        }
+        if (_bmp != null) dc.DrawImage(_bmp, new Rect(26, 0, _bmp.Width, _bmp.Height));
     }
 }
 
@@ -203,5 +213,41 @@ public sealed class TrackView : FrameworkElement
         if (_len <= 0) return;
         if (_a is double a && _r == null) dc.DrawRectangle(Draw.Green, null, new Rect(X(a) - 1, 0, 2, h));
         dc.DrawRectangle(Draw.Fg, null, new Rect(Math.Min(X(_pos), w - 2), 0, 2, h));
+    }
+}
+
+/// <summary>Mikser kanalının dikey seviye göstergesi ve dB cetveli.</summary>
+public sealed class StripMeter : FrameworkElement
+{
+    static readonly (int Db, string Text)[] Marks = [(0, "0"), (-6, "6"), (-12, "12"), (-24, "24"), (-48, "48")];
+    double _db = -60, _hold = -60;
+    long _until;
+    bool _idle;
+    public bool Dimmed { get; set; }
+
+    public void Push(float p)
+    {
+        _db = Math.Max(Math.Max(-60, _db - 1.2), 20 * Math.Log10(Math.Max(p, 1e-6)));
+        long now = Environment.TickCount64;
+        if (_db >= _hold) { _hold = _db; _until = now + 1500; }
+        else if (now > _until) _hold = Math.Max(_db, _hold - 1);
+        bool idle = _db <= -60 && _hold <= -60;
+        if (!idle || !_idle) InvalidateVisual();
+        _idle = idle;
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double h = ActualHeight;
+        double Y(double db) => h * (1 - Math.Clamp((db + 60) / 60, 0, 1));
+        dc.DrawRoundedRectangle(Draw.Raised, null, new Rect(0, 0, 8, h), 2, 2);
+        Part(-60, -12, Draw.Green); Part(-12, -3, Draw.Amber); Part(-3, 0, Draw.Red);
+        void Part(double a, double b, Brush br) { if (_db > a) { double y = Y(Math.Min(_db, b)); dc.DrawRectangle(br, null, new Rect(0, y, 8, Y(a) - y)); } }
+        if (_hold > -58) dc.DrawRectangle(Draw.Fg, null, new Rect(0, Y(_hold), 8, 2));
+        foreach (var (db, label) in Marks)
+        {
+            var t = Draw.Text(label, 10, Draw.Dim, this);
+            dc.DrawText(t, new Point(13, Math.Clamp(Y(db) - t.Height / 2, -t.Height / 4, h - t.Height)));
+        }
     }
 }

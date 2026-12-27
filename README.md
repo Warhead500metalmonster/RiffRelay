@@ -18,6 +18,7 @@ Sonraki sürümler kendiliğinden iner ve uygulamayı kapatınca kurulur.
 
 - Düşük gecikmeli canlı dinleme (WASAPI paylaşımlı mod, IAudioClient3), saat farkı düzeltmesi
 - Sonicake Pocket Master'ı takar takmaz tanır ve seçer (başka USB ses girişleri de listeden seçilebilir)
+- Mikser: gitar, eşlik ve metronom için ayrı ses, seviye göstergesi ve sessiz düğmesi
 - Akort aleti, metronom
 - Şarkıya eşlik: tonu bozmadan yavaşlatma, A-B tekrar
 - WAV kayıt, uygulama içinde dinleme, MP3'e çevirme
