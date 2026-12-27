@@ -140,4 +140,45 @@ public class AudioTests
         }
         finally { File.Delete(path); File.Delete(mp3); }
     }
+
+    static float[] Feed(Looper l, Func<int, float> input, int from, int frames, int latency = 0)
+    {
+        var o = new float[frames * 2];
+        for (int i = 0; i < frames; i++) o[i * 2] = o[i * 2 + 1] = input(from + i);
+        for (int i = 0; i < o.Length; i += 882) l.Process(o.AsSpan(i, Math.Min(882, o.Length - i)), latency);
+        return o;
+    }
+
+    [Fact]
+    public void Looper_repeats_exactly_and_undo_removes_only_last_layer()
+    {
+        var l = new Looper(); l.Attach(44100);
+        Feed(l, _ => 0, 0, 4410);
+        l.Press(); Feed(l, i => 0.3f * MathF.Sin(i * 0.05f), 0, 44100); l.Press();
+        Assert.Equal(LoopState.Playing, l.State); Assert.Equal(1.0, l.Time.Length, 3);
+        Feed(l, _ => 0, 0, 44100);
+        var a = Feed(l, _ => 0, 0, 44100); var b = Feed(l, _ => 0, 0, 44100);
+        for (int i = 0; i < a.Length; i += 97) Assert.Equal(a[i], b[i], 4);
+        Assert.InRange(a.Max(), 0.28f, 0.31f);
+        for (int i = 2; i < a.Length; i += 2) Assert.True(Math.Abs(a[i] - a[i - 2]) < 0.03f, "tıkırtı");
+        l.Press(); Feed(l, _ => 0.2f, 0, 44100); l.Press();
+        Assert.Equal(2, l.Layers); Assert.True(Feed(l, _ => 0, 0, 44100).Max() > 0.45f);
+        l.Undo();
+        var c = Feed(l, _ => 0, 0, 44100);
+        for (int i = 0; i < a.Length; i += 97) Assert.Equal(a[i], c[i], 4);
+        l.PlayStop(); Feed(l, _ => 0, 0, 44100); Assert.True(Feed(l, _ => 0, 0, 4410).Max() < 1e-4);
+        l.Clear(); Assert.Equal(LoopState.Empty, l.State); Assert.Null(l.Export());
+    }
+
+    [Fact]
+    public void Looper_overdub_lands_where_the_player_heard_it()
+    {
+        // Oyuncu, döngüdeki 10000. karede duyduğu vuruşa 1900 kare gecikmeyle (ses yolu) eşlik ediyor.
+        const int L = 1900; var l = new Looper(); l.Attach(44100);
+        l.Press(); Feed(l, i => i == 10000 ? 0.5f : 0, 0, 44100); l.Press();
+        l.Press(); Feed(l, i => i == 10000 + L ? 0.4f : 0, 0, 44100, L); l.Press();
+        var x = l.Export()!.Value.Stereo;
+        Assert.InRange(x[10000 * 2], 0.85f, 0.95f);
+        Assert.True(Math.Abs(x[(10000 + L) * 2]) < 0.01f);
+    }
 }

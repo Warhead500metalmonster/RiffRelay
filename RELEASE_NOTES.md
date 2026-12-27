@@ -1,7 +1,4 @@
-### Yeni arayüz
-
-- **Mikser:** gitar, eşlik ve metronom için ayrı fader, seviye göstergesi ve sessiz düğmesi.
-- **Üst çubuk:** hangi aygıttan hangisine çaldığın ve gecikme her sayfada görünür.
-- **Alt çubuk:** başlat, kaydet, metronom, eşlik şarkısı ve sustur tek yerde.
-- Simgeli ince menü, dB çizgili giriş sinyali, daha okunur aygıt adları.
-- Uzun çalmalarda ara sıra duyulan kısa kesintiler azaltıldı.
+- **Looper:** riffini kaydet, dönsün, üstüne kat kat çal. Son katı geri alabilir, döngüyü kayıtlara ekleyebilirsin.
+- **Çalan her şeyi kaydet:** gitar, döngü, şarkı ve metronom tek dosyada. Kayıtlar sayfasından seçilir.
+- **Farklı akortlar:** Drop D, Drop C, yarım ve tam ses pes, Open G, DADGAD.
+- Miksere döngü kanalı eklendi.

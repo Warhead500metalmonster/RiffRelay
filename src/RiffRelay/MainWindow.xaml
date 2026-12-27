@@ -45,6 +45,7 @@
           <RadioButton x:Name="NavTuner" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Akort" Checked="Nav_Checked"/>
           <RadioButton x:Name="NavMetro" Style="{StaticResource Nav}" Tag="&#xE916;" Content="Metronom" Checked="Nav_Checked"/>
           <RadioButton x:Name="NavPractice" Style="{StaticResource Nav}" Tag="&#xE8D6;" Content="Eşlik" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavLoop" Style="{StaticResource Nav}" Tag="&#xE8EE;" Content="Looper" Checked="Nav_Checked"/>
           <RadioButton x:Name="NavTakes" Style="{StaticResource Nav}" Tag="&#xE7C8;" Content="Kayıtlar" Checked="Nav_Checked"/>
         </StackPanel>
       </DockPanel>
@@ -63,7 +64,7 @@
       </Border>
       <Grid>
         <Grid x:Name="PagePlay" Margin="0,0,14,0">
-          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="360"/></Grid.ColumnDefinitions>
           <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="12"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
           <Border Style="{StaticResource CardBox}">
@@ -107,6 +108,7 @@
           <Border Grid.Column="2" Grid.RowSpan="3" Style="{StaticResource CardBox}" Padding="10,16">
             <UniformGrid Rows="1">
               <c:ChannelStrip x:Name="ChGuitar" Title="Gitar" Maximum="200"/>
+              <c:ChannelStrip x:Name="ChLoop" Title="Döngü" Maximum="200"/>
               <c:ChannelStrip x:Name="ChTrack" Title="Eşlik"/>
               <c:ChannelStrip x:Name="ChMetro" Title="Metronom"/>
             </UniformGrid>
@@ -116,6 +118,7 @@
         <ScrollViewer x:Name="PageTuner" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><p:TunerPage x:Name="Tuner"/></ScrollViewer>
         <ScrollViewer x:Name="PageMetro" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><p:MetronomePage x:Name="Metro"/></ScrollViewer>
         <ScrollViewer x:Name="PagePractice" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><p:PracticePage x:Name="Practice"/></ScrollViewer>
+        <ScrollViewer x:Name="PageLoop" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><p:LooperPage x:Name="LoopPage"/></ScrollViewer>
         <p:RecordingsPage x:Name="Takes" Margin="0,0,14,0" Visibility="Collapsed"/>
 
         <ScrollViewer x:Name="PageHelp" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
@@ -138,7 +141,7 @@
                 <TextBlock FontWeight="SemiBold">Dikkat et</TextBlock>
                 <TextBlock Foreground="{StaticResource Dim}">Yayındayken bu pencereyi simge durumuna küçültme.</TextBlock>
                 <TextBlock Foreground="{StaticResource Dim}">Discord'un mikrofonu Pocket Master olmasın; kendi mikrofonun olsun. Yoksa arkadaşların gitarı iki kere duyar.</TextBlock>
-                <TextBlock Foreground="{StaticResource Dim}">Buradaki ses seviyesi, Sustur, metronom, eşlik şarkısı ve dinlediğin kayıtlar arkadaşlarına da gider.</TextBlock>
+                <TextBlock Foreground="{StaticResource Dim}">Buradaki ses seviyesi, Sustur, döngü, metronom, eşlik şarkısı ve dinlediğin kayıtlar arkadaşlarına da gider.</TextBlock>
                 <TextBlock Foreground="{StaticResource Dim}">Gecikme rahatsız ederse kulaklığı doğrudan Pocket Master'a tak, buradaki çıkışı da kullanmadığın bir aygıt yap. Sen gecikmesiz duyarsın, Discord yine sesi alır.</TextBlock>
               </StackPanel>
             </Border>
@@ -187,7 +190,7 @@
             <Border Style="{StaticResource CardBox}">
               <StackPanel>
                 <TextBlock Text="Klavye kısayolları" Margin="0,0,0,6"/>
-                <TextBlock Style="{StaticResource Label}" LineHeight="22" Text="F2  Başlat / Durdur&#10;F3  Sustur / Sesi aç&#10;F4  Kaydet / Kaydı bitir"/>
+                <TextBlock Style="{StaticResource Label}" LineHeight="22" Text="F2  Başlat / Durdur&#10;F3  Sustur / Sesi aç&#10;F4  Kaydet / Kaydı bitir&#10;Boşluk  Looper sayfasında döngü düğmesi"/>
               </StackPanel>
             </Border>
             <TextBlock x:Name="VersionText" Style="{StaticResource Label}" Margin="4,14,0,0"/>

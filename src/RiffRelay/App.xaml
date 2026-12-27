@@ -88,7 +88,7 @@
       <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="GroupName" Value="Nav"/>
-      <Setter Property="Height" Value="58"/>
+      <Setter Property="Height" Value="56"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">

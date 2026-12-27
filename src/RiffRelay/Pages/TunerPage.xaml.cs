@@ -6,8 +6,8 @@ namespace RiffRelay.Pages;
 
 public partial class TunerPage
 {
-    static readonly (string Note, int Oct, string Name)[] Std =
-        [("E", 2, "6. tel"), ("A", 2, "5. tel"), ("D", 3, "4. tel"), ("G", 3, "3. tel"), ("B", 3, "2. tel"), ("E", 4, "1. tel")];
+    (string Note, int Oct)[] Std => Tuning.All[Math.Clamp(_set.Tuning, 0, Tuning.All.Length - 1)].Strings;
+    readonly TextBlock[] _names = new TextBlock[6];
     readonly Border[] _chips = new Border[6];
     readonly List<double> _recent = [];
     Settings _set = new();
@@ -23,16 +23,17 @@ public partial class TunerPage
         InitializeComponent();
         for (int i = 0; i < 6; i++)
         {
-            var (n, _, name) = Std[i];
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            sp.Children.Add(new TextBlock { Text = n, FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
-            sp.Children.Add(new TextBlock { Text = name, Style = (Style)FindResource("Label"), FontSize = 12 });
-            _chips[i] = new Border { Child = sp, CornerRadius = new(8), Margin = new(4, 0, 4, 0), Padding = new(0, 8, 0, 9), BorderThickness = new(1.5), Background = (System.Windows.Media.Brush)FindResource("Card") };
+            sp.Children.Add(_names[i] = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = $"{6 - i}. tel", Style = (Style)FindResource("Label"), FontSize = 12 });
+            _chips[i] = new Border { Child = sp, CornerRadius = new(6), Margin = new(4, 0, 4, 0), Padding = new(0, 8, 0, 9), BorderThickness = new(1.5), Background = (System.Windows.Media.Brush)FindResource("Card") };
             Strings.Children.Add(_chips[i]);
         }
     }
 
-    public void Init(Settings s) { _set = s; MuteSwitch.IsChecked = s.TunerMute; ShowA4(); }
+    public void Init(Settings s) { _set = s; MuteSwitch.IsChecked = s.TunerMute; TuningBox.ItemsSource = Tuning.All; TuningBox.SelectedIndex = Math.Clamp(s.Tuning, 0, Tuning.All.Length - 1); ShowA4(); ShowStrings(); }
+    void ShowStrings() { for (int i = 0; i < 6; i++) _names[i].Text = Std[i].Note; }
+    void Tuning_Changed(object s, SelectionChangedEventArgs e) { if (TuningBox.SelectedIndex < 0) return; _set.Tuning = TuningBox.SelectedIndex; ShowStrings(); Changed?.Invoke(); }
     void ShowA4() => A4Text.Text = $"{_set.A4:F0} Hz";
 
     void A4_Click(object s, RoutedEventArgs e)

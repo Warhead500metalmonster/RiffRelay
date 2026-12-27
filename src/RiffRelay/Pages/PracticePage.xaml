@@ -37,6 +37,6 @@
       </Grid>
     </Border>
     <CheckBox x:Name="LoopSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="4,14,0,0" Content="Şarkı bitince baştan başlasın" Checked="Loop_Changed" Unchecked="Loop_Changed"/>
-    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0" Text="Discord'da paylaşıyorsan arkadaşların şarkıyı da duyar. Gitar kaydına girmez."/>
+    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0" Text="Discord'da paylaşıyorsan arkadaşların şarkıyı da duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç."/>
   </StackPanel>
 </UserControl>

@@ -1,0 +1,27 @@
+<UserControl x:Class="RiffRelay.Pages.LooperPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay">
+  <StackPanel>
+    <TextBlock Style="{StaticResource H1}" Text="Looper"/>
+    <Border Style="{StaticResource CardBox}" Padding="24,24,24,26" Margin="0,0,0,12">
+      <StackPanel>
+        <Grid Width="230" Height="230" HorizontalAlignment="Center">
+          <g:LoopRing x:Name="Ring"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="LoopTime" Text="0,0" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="46" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="LoopStatus" Style="{StaticResource Label}" HorizontalAlignment="Center" Text="Döngü yok"/>
+          </StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
+          <Button x:Name="LoopMain" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="210" Height="50" FontSize="16" FontWeight="SemiBold" Click="Main_Click" ToolTip="Boşluk tuşu"/>
+          <Button x:Name="LoopStop" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="120" Height="50" Margin="8,0,0,0" Click="Stop_Click"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+          <Button x:Name="LoopUndo" Style="{StaticResource Btn}" Content="Son katı geri al" Click="Undo_Click"/>
+          <Button x:Name="LoopSave" Style="{StaticResource Btn}" Content="Kayıtlara ekle" Margin="8,0,0,0" Click="Save_Click"/>
+          <Button x:Name="LoopClear" Style="{StaticResource Btn}" Content="Döngüyü sil" Margin="8,0,0,0" Click="Clear_Click"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="LoopInfo" Style="{StaticResource Label}" Margin="4,0,0,0"/>
+  </StackPanel>
+</UserControl>

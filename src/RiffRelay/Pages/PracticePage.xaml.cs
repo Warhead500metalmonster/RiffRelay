@@ -6,7 +6,7 @@ namespace RiffRelay.Pages;
 
 public partial class PracticePage
 {
-    const string DefaultInfo = "Discord'da paylaşıyorsan arkadaşların şarkıyı da duyar. Gitar kaydına girmez.";
+    const string DefaultInfo = "Discord'da paylaşıyorsan arkadaşların şarkıyı da duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç.";
     Settings _set = new();
     PracticeTrack? _t;
     SideOutput? _out;

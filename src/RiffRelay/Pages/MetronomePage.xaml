@@ -31,6 +31,6 @@
         </StackPanel>
       </Grid>
     </Border>
-    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0" Text="Pencereyi Discord'da paylaşıyorsan arkadaşların metronomu da duyar. Gitar kaydına girmez."/>
+    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0" Text="Pencereyi Discord'da paylaşıyorsan arkadaşların metronomu da duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç."/>
   </StackPanel>
 </UserControl>

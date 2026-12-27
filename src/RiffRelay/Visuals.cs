@@ -251,3 +251,32 @@ public sealed class StripMeter : FrameworkElement
         }
     }
 }
+
+/// <summary>Döngünün neresinde olduğumuzu gösteren halka.</summary>
+public sealed class LoopRing : FrameworkElement
+{
+    double _p; bool _rec, _empty = true;
+    static readonly Pen Back = P(Draw.Raised), Play = P(Draw.Amber), Rec = P(Draw.Red);
+    static Pen P(Brush b) { var p = new Pen(b, 10) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; p.Freeze(); return p; }
+
+    public void Show(double p, bool rec, bool empty)
+    {
+        if (p == _p && rec == _rec && empty == _empty) return;
+        (_p, _rec, _empty) = (p, rec, empty); InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double r = Math.Min(ActualWidth, ActualHeight) / 2 - 6; var c = new Point(ActualWidth / 2, ActualHeight / 2);
+        dc.DrawEllipse(null, Back, c, r, r);
+        if (_empty || _p <= 0.001) return;
+        double a = Math.Min(_p, 0.9999) * 2 * Math.PI;
+        var g = new StreamGeometry();
+        using (var x = g.Open())
+        {
+            x.BeginFigure(new Point(c.X, c.Y - r), false, false);
+            x.ArcTo(new Point(c.X + r * Math.Sin(a), c.Y - r * Math.Cos(a)), new Size(r, r), 0, a > Math.PI, SweepDirection.Clockwise, true, false);
+        }
+        dc.DrawGeometry(null, _rec ? Rec : Play, g);
+    }
+}

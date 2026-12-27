@@ -49,7 +49,10 @@ public partial class MainWindow : Window
         (_set.Mode switch { LatencyMode.Dusuk => ModeLow, LatencyMode.Normal => ModeNormal, _ => ModeSafe }).IsChecked = true;
         RestorePosition();
         Tuner.Init(_set); Metro.Init(_set); Practice.Init(_set);
-        Takes.Folder = MusicFolder;
+        Takes.Init(_set); Takes.Changed += () => _saveSoon = true;
+        Takes.Folder = LoopPage.Folder = MusicFolder;
+        ChLoop.VolumeChanged += v => { _set.LoopVolume = v; _saveSoon = true; ApplyGain(); };
+        ChLoop.MuteChanged += m => { _set.LoopMuted = m; _saveSoon = true; ApplyGain(); ShowMixer(); };
         Takes.OutputId = Metro.OutputId = Practice.OutputId = () => ResolveOutput()?.Id;
         Takes.ActiveFile = () => _engine?.Recorder?.Path;
         Tuner.Changed += () => { _saveSoon = true; ApplyGain(); };
@@ -112,7 +115,7 @@ public partial class MainWindow : Window
 
     void Nav_Checked(object s, RoutedEventArgs e)
     {
-        foreach (var (nav, page) in new (RadioButton, UIElement)[] { (NavPlay, PagePlay), (NavTuner, PageTuner), (NavMetro, PageMetro), (NavPractice, PagePractice), (NavTakes, Takes), (NavHelp, PageHelp), (NavSet, PageSet) })
+        foreach (var (nav, page) in new (RadioButton, UIElement)[] { (NavPlay, PagePlay), (NavTuner, PageTuner), (NavMetro, PageMetro), (NavPractice, PagePractice), (NavLoop, PageLoop), (NavTakes, Takes), (NavHelp, PageHelp), (NavSet, PageSet) })
             page.Visibility = nav == s ? Visibility.Visible : Visibility.Collapsed;
         if (s == NavTakes) Takes.Refresh();
         ApplyGain();
@@ -124,6 +127,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.F2) Start_Click(s, e);
         else if (e.Key == Key.F3) Mute_Click(s, e);
         else if (e.Key == Key.F4) Rec_Click(s, e);
+        else if (e.Key == Key.Space && NavLoop.IsChecked == true) LoopPage.Press();
         else return;
         e.Handled = true;
     }
@@ -296,13 +300,13 @@ public partial class MainWindow : Window
 
             if (_want && _engine == null && opt != null && !_closing && Environment.TickCount64 >= _retryAt)
             {
-                var en = new AudioEngine(opt) { Gain = CurrentGain };
+                var en = new AudioEngine(opt) { Loop = LoopPage.Loop };
+                ApplyGain();
                 try
                 {
                     // Açılıştan kalan nesneleri ses başlamadan temizle: çalarken gelen ilk bellek temizliği
                     // yoksa 8-12 ms sürüyor ve duyulur bir kesinti yapıyordu.
                     await Task.Run(() => { GC.Collect(2, GCCollectionMode.Forced, true, true); en.Start(); });
-                    en.Gain = CurrentGain;
                     _engine = en; _running = opt; _fault = null;
                     // Köprü ilk yarım saniye sessizdir; en uzun süren ilk temizlikler o arada bitsin.
                     for (int n = 0; n < 3; n++) { GC.Collect(1, GCCollectionMode.Forced, true); await Task.Delay(40); }
@@ -419,7 +423,11 @@ public partial class MainWindow : Window
     }
 
     bool TunerMuting => _set.TunerMute && NavTuner.IsChecked == true;
-    void ApplyGain() { if (_engine != null) _engine.Gain = CurrentGain; }
+    void ApplyGain()
+    {
+        LoopPage.Loop.GuitarGain = CurrentGain;
+        LoopPage.Loop.LoopGain = _set.Muted || _set.LoopMuted || TunerMuting ? 0 : (float)(_set.LoopVolume / 100);
+    }
     float CurrentGain => _set.Muted || _set.GuitarMuted || TunerMuting ? 0 : (float)(_set.Volume / 100);
 
     void Mute_Click(object s, RoutedEventArgs e)
@@ -441,6 +449,7 @@ public partial class MainWindow : Window
     void ShowMixer()
     {
         ChGuitar.Show(Math.Clamp(_set.Volume, 0, 200), _set.GuitarMuted);
+        ChLoop.Show(Math.Clamp(_set.LoopVolume, 0, 200), _set.LoopMuted);
         ChTrack.Show(_set.TrackVolume, _set.TrackMuted);
         ChMetro.Show(_set.MetroVolume, _set.MetroMuted);
     }
@@ -469,8 +478,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            var path = Path.Combine(MusicFolder, $"Gitar {DateTime.Now:yyyy-MM-dd HH-mm-ss}.wav");
-            try { en.StartRecording(path); RecText.Text = "Kaydediliyor: " + Path.GetFileName(path); }
+            var path = Path.Combine(MusicFolder, $"{(_set.RecordAll ? "Karışım" : "Gitar")} {DateTime.Now:yyyy-MM-dd HH-mm-ss}.wav");
+            try { await Task.Run(() => en.StartRecording(path, _set.RecordAll)); RecText.Text = "Kaydediliyor: " + Path.GetFileName(path); }
             catch (Exception x) { RecText.Text = "Kayıt başlatılamadı: " + x.Message; }
         }
         await Update();
@@ -497,11 +506,12 @@ public partial class MainWindow : Window
     void DrawMeters()
     {
         var (l, r, o) = _engine?.TakePeaks() ?? default;
+        var (pg, pl) = LoopPage.Loop.TakePeaks();
         float mt = Metro.TakePeak(), tr = Practice.TakePeak();
-        if (PagePlay.IsVisible) { Meter.Push(l, r); ChGuitar.Push(o); ChMetro.Push(mt); ChTrack.Push(tr); }
+        if (PagePlay.IsVisible) { Meter.Push(l, r); ChGuitar.Push(pg); ChLoop.Push(pl); ChMetro.Push(mt); ChTrack.Push(tr); }
         Wave.Push(Math.Max(l, r));
         if (PageTuner.IsVisible && ++_frame % 2 == 0) Tuner.Tick(_engine);
-        Metro.Tick(); Takes.Tick(); Practice.Tick();
+        Metro.Tick(); Takes.Tick(); Practice.Tick(); LoopPage.Tick(_engine != null);
         if (_barMetro != Metro.Running)
         {
             _barMetro = Metro.Running;
@@ -509,7 +519,7 @@ public partial class MainWindow : Window
         }
         long now = Environment.TickCount64;
         if (l >= 0.99f || r >= 0.99f) Clip("SES PATLIYOR! Pocket Master'ı kıs");
-        else if (o > 1f) Clip("SES PATLIYOR! Gitar kanalını kıs");
+        else if (o > 1f) Clip("SES PATLIYOR! Mikserden sesi kıs");
         if (now > _clipUntil && ClipBox.Visibility == Visibility.Visible) ClipBox.Visibility = Visibility.Hidden;
 
         void Clip(string t) { ClipText.Text = t; ClipBox.Visibility = Visibility.Visible; _clipUntil = now + 2000; }

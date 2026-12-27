@@ -22,7 +22,16 @@ public partial class RecordingsPage
     public Func<string?> ActiveFile = () => null;
     public string Folder = "";
 
+    Settings? _set;
+    public event Action? Changed;
+
     public RecordingsPage() => InitializeComponent();
+
+    public void Init(Settings s) { (s.RecordAll ? SrcAll : SrcGuitar).IsChecked = true; _set = s; ShowSource(); }
+    void Src_Checked(object s, RoutedEventArgs e) { if (_set == null) return; _set.RecordAll = SrcAll.IsChecked == true; ShowSource(); Changed?.Invoke(); }
+    void ShowSource() => SrcText.Text = _set!.RecordAll
+        ? "Gitar, döngü, şarkı ve metronom birlikte, duyduğun ses ayarlarıyla kaydedilir."
+        : "Gitar tek başına ve ses kolundan bağımsız kaydedilir.";
 
     public async void Refresh()
     {

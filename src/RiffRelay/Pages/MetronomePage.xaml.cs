@@ -7,7 +7,7 @@ namespace RiffRelay.Pages;
 
 public partial class MetronomePage
 {
-    const string DefaultInfo = "Pencereyi Discord'da paylaşıyorsan arkadaşların metronomu da duyar. Gitar kaydına girmez.";
+    const string DefaultInfo = "Pencereyi Discord'da paylaşıyorsan arkadaşların metronomu da duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç.";
     readonly List<long> _taps = [];
     Metronome _m = new();
     SideOutput? _out;

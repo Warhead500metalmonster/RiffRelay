@@ -26,7 +26,7 @@ public sealed class AudioEngine : IDisposable
     volatile Exception? _error;
     volatile WavRecorder? _rec;
     volatile bool _stopping;
-    float _inL, _inR, _out, _gain = 1f;
+    float _inL, _inR, _out;
     int _lateWakes, _queueFrames;
     double _inDelayMs, _outDelayMs = -1; // Windows zaman damgalarından ölçülür
 
@@ -41,11 +41,14 @@ public sealed class AudioEngine : IDisposable
     public ClockBridge? Bridge => _bridge;
     /// <summary>Akort aletinin dinlediği giriş sesi.</summary>
     public MonoTap Tap { get; } = new();
+    /// <summary>Gitar ve döngü sesini ayarlar; ses yeniden başlasa da döngü kaybolmasın diye dışarıdan verilir.</summary>
+    public Looper Loop { get; init; } = new();
+    MixCapture? _mix;
+    int LatencyFrames => (int)(EstimatedLatencyMs * InRate / 1000);
     public Exception? Fault => _stopping ? null : _error;
     public int LateWakes => Volatile.Read(ref _lateWakes);
     public int Dropouts => (_bridge?.Underruns ?? 0) + (_bridge?.Resyncs ?? 0) + Volatile.Read(ref _lateWakes);
     public WavRecorder? Recorder => _rec;
-    public float Gain { get => _gain; set { _gain = value; if (_bridge != null) _bridge.Gain = value; } }
 
     /// <summary>
     /// Girişten çıkışa tahmini gecikme: aygıttan bize geliş + tampon + bizden çalınmaya kadar.
@@ -67,7 +70,9 @@ public sealed class AudioEngine : IDisposable
         if (_error == null && ok)
         {
             double margin = _opt.Mode switch { LatencyMode.Dusuk => 0.003, LatencyMode.Normal => 0.007, _ => 0.018 };
-            _bridge = new ClockBridge(InRate, OutRate, InPeriod, OutPeriod, margin) { Gain = _gain };
+            _bridge = new ClockBridge(InRate, OutRate, InPeriod, OutPeriod, margin);
+            Loop.Attach(InRate);
+            Loop.Prepare(InRate);
             _bridgeReady.Set();
             return;
         }
@@ -116,6 +121,7 @@ public sealed class AudioEngine : IDisposable
                 if (w == 1) return;
                 long now = Stopwatch.GetTimestamp();
                 bool any = false;
+                int latency = LatencyFrames;
                 while (cap.GetNextPacketSize() > 0)
                 {
                     IntPtr ptr = cap.GetBuffer(out int frames, out var flags, out _, out long qpc);
@@ -143,9 +149,10 @@ public sealed class AudioEngine : IDisposable
                         double age = now * 1000.0 / Stopwatch.Frequency - qpc / 1e4 - frames * 1000.0 / InRate;
                         if (age is >= 0 and < 200) Volatile.Write(ref _inDelayMs, Smooth(_inDelayMs, age));
                     }
-                    bridge.Push(span, now);
-                    _rec?.Push(span);
+                    if (_mix == null) _rec?.Push(span);
                     Tap.Push(span);
+                    Loop.Process(span, latency);
+                    bridge.Push(span, now);
                     any = true;
                 }
                 if (any) lastData = now;
@@ -299,11 +306,20 @@ public sealed class AudioEngine : IDisposable
         return r;
     }
 
-    public void StartRecording(string path) => _rec = new WavRecorder(path, InRate);
+    /// <param name="everything">true: uygulamanın çaldığı her şey; false: yalnızca işlenmemiş gitar.</param>
+    public void StartRecording(string path, bool everything)
+    {
+        if (!everything) { _rec = new WavRecorder(path, InRate); return; }
+        var rec = new WavRecorder(path, MixCapture.Rate);
+        try { _mix = new MixCapture(m => rec.Push(m.Span)); }
+        catch { rec.Dispose(); try { System.IO.File.Delete(path); } catch { } throw; }
+        _rec = rec;
+    }
 
     public WavRecorder? StopRecording()
     {
         var r = _rec; _rec = null;
+        _mix?.Dispose(); _mix = null;
         r?.Dispose();
         return r;
     }

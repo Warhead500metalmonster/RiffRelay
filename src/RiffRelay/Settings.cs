@@ -23,6 +23,11 @@ public sealed class Settings
     public bool AutoStart { get; set; }
     public bool TopMost { get; set; }
     public bool TunerMute { get; set; } = true;
+    public int Tuning { get; set; }
+    public double LoopVolume { get; set; } = 100;
+    public bool LoopMuted { get; set; }
+    /// <summary>Kayda yalnızca gitar değil, çalan her şey girsin.</summary>
+    public bool RecordAll { get; set; }
     public double A4 { get; set; } = 440;
     public double Bpm { get; set; } = 100;
     public int Beats { get; set; } = 4;
