@@ -1,41 +1,41 @@
 # RiffRelay
 
-**Sonicake Pocket Master için Windows uygulaması.**
+**English** | [Türkçe](README.tr.md)
 
-Pocket Master'dan USB ile gelen gitarı kulaklığına canlı verir; Discord'da pencereyi sesli paylaştığında arkadaşların da duyar. Windows 10 (2004) ve üstü.
+**A Windows companion app for the Sonicake Pocket Master.**
+
+RiffRelay plays the guitar coming from the Pocket Master's USB audio through your headphones, live. Share its window with sound on Discord and your friends hear you too. Windows 10 (2004) or later.
 
 ![RiffRelay](docs/screenshot.png)
 
-## Kurulum
+## Install
 
-1. [Son sürüm sayfasını](https://github.com/Warhead500metalmonster/RiffRelay/releases/latest) aç.
-2. **RiffRelay-win-Setup.exe** dosyasını indir ve çalıştır.
-3. Windows "bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır** seç. Uygulama ücretli bir sertifikayla imzalanmadığı için bu uyarı çıkar.
+1. Open the [latest release](https://github.com/Warhead500metalmonster/RiffRelay/releases/latest).
+2. Download and run **RiffRelay-win-Setup.exe**.
+3. If Windows says it "protected your PC", choose **More info → Run anyway**. The warning appears because the app isn't signed with a paid certificate.
 
-Sonraki sürümler kendiliğinden iner ve uygulamayı kapatınca kurulur.
+New versions download by themselves and install when you close the app.
 
-## Neler yapar?
+## What it does
 
-- Düşük gecikmeli canlı dinleme (WASAPI paylaşımlı mod, IAudioClient3), saat farkı düzeltmesi
-- Sonicake Pocket Master'ı takar takmaz tanır ve seçer (başka USB ses girişleri de listeden seçilebilir)
-- Mikser: gitar, döngü, eşlik ve metronom için ayrı ses, seviye göstergesi ve sessiz düğmesi
-- Looper: riffini döngüye al, üstüne kat kat çal
-- Akort aleti (Standart, Drop D, Drop C, Open G, DADGAD…), metronom
-- Şarkıya eşlik: tonu bozmadan yavaşlatma, A-B tekrar
-- Yalnızca gitarı ya da çalan her şeyi WAV olarak kaydetme, uygulama içinde dinleme, MP3'e çevirme
-- USB çıkınca bekler, geri takılınca devam eder
+- Finds and selects the Sonicake Pocket Master as soon as you plug it in (you can pick other USB audio inputs from the list)
+- Low-latency live monitoring (WASAPI shared mode, IAudioClient3) with clock drift correction
+- Mixer with a fader, level meter and mute for guitar, loop, song and rhythm
+- Drum patterns (rock, blues, metal, punk, funk, ballad, half-time) and a metronome
+- Looper that locks to the rhythm: it starts on the bar, closes on the bar, and takes as many layers as you like
+- Tuner (Standard, Drop D, Drop C, Open G, DADGAD and more)
+- Play along with a song: slow it down without changing pitch, repeat a section, and let the speed trainer bring you back up to tempo
+- Record just the guitar or everything you hear as WAV, and turn it into MP3
+- Waits if the USB cable comes out and carries on when it's back
+- English and Turkish
 
-## In English
+> RiffRelay is an independent project and is not affiliated with Sonicake.
 
-RiffRelay is a Windows companion app for the **Sonicake Pocket Master**. It plays the guitar coming from its USB audio through your headphones with low latency, from a normal window, so Discord can capture it when you share that window with sound. The interface is in Turkish.
-
-> RiffRelay bağımsız bir projedir; Sonicake ile resmî bir bağı yoktur. / Unofficial project, not affiliated with Sonicake.
-
-## Geliştirme
+## Development
 
 ```powershell
 dotnet run --project src/RiffRelay -- --profile dev --demo
 dotnet test tests/RiffRelay.Tests
 ```
 
-`v1.2.3` biçiminde bir etiket göndermek GitHub Actions'ta yeni sürümü derleyip yayınlar. Sürüm notları `RELEASE_NOTES.md` dosyasından alınır.
+Pushing a tag like `v1.2.3` builds and publishes a new release with GitHub Actions. Release notes come from `RELEASE_NOTES.md`.

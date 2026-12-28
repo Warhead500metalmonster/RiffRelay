@@ -28,6 +28,11 @@ public sealed class Settings
     public bool LoopMuted { get; set; }
     /// <summary>Kayda yalnızca gitar değil, çalan her şey girsin.</summary>
     public bool RecordAll { get; set; }
+    /// <summary>"tr", "en" ya da null (Windows'un dili).</summary>
+    public string? Language { get; set; }
+    public int Groove { get; set; }
+    public bool LoopSync { get; set; } = true;
+    public bool SpeedTrainer { get; set; }
     public double A4 { get; set; } = 440;
     public double Bpm { get; set; } = 100;
     public int Beats { get; set; } = 4;

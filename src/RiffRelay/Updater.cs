@@ -21,23 +21,23 @@ public sealed class Updater
     public async Task Check()
     {
         if (_busy) return;
-        if (!Installed) { Say("Bu kopya kurulu değil; güncelleme yalnızca kurulu sürümde çalışır."); return; }
-        if (ReadyVersion != null) { Say($"{ReadyVersion} sürümü hazır."); return; }
+        if (!Installed) { Say(L.T("Bu kopya kurulu değil; güncelleme yalnızca kurulu sürümde çalışır.")); return; }
+        if (ReadyVersion != null) { Say(L.F("{0} sürümü hazır.", ReadyVersion)); return; }
         _busy = true;
         try
         {
-            Say("Güncelleme denetleniyor…");
+            Say(L.T("Güncelleme denetleniyor…"));
             var info = await Task.Run(_mgr.CheckForUpdatesAsync);
-            if (info == null) { Say($"En güncel sürümü kullanıyorsun. Son denetim: {DateTime.Now:HH:mm}"); return; }
-            Say($"{info.TargetFullRelease.Version} sürümü indiriliyor…");
+            if (info == null) { Say(L.F("En güncel sürümü kullanıyorsun. Son denetim: {0:HH:mm}", DateTime.Now)); return; }
+            Say(L.F("{0} sürümü indiriliyor…", info.TargetFullRelease.Version));
             await Task.Run(() => _mgr.DownloadUpdatesAsync(info));
             Log.Write($"Güncelleme indirildi: {info.TargetFullRelease.Version}");
-            Say($"{info.TargetFullRelease.Version} sürümü hazır.");
+            Say(L.F("{0} sürümü hazır.", info.TargetFullRelease.Version));
         }
         catch (Exception e)
         {
             Log.Write("Güncelleme denetlenemedi: " + e.Message);
-            Say("Güncelleme denetlenemedi. İnternet bağlantını kontrol et.");
+            Say(L.T("Güncelleme denetlenemedi. İnternet bağlantını kontrol et."));
         }
         finally { _busy = false; }
     }

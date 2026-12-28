@@ -23,7 +23,7 @@ public sealed class MixCapture : IDisposable
         _thread = new Thread(Run) { IsBackground = true, Name = "Karışım kaydı", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
         _ready.Wait(4000);
-        if (_error != null || !_ready.IsSet) { Dispose(); throw _error ?? new TimeoutException("Karışım kaydı başlatılamadı."); }
+        if (_error != null || !_ready.IsSet) { Dispose(); throw _error ?? new TimeoutException(L.T("Karışım kaydı başlatılamadı.")); }
     }
 
     void Run()

@@ -181,4 +181,64 @@ public class AudioTests
         Assert.InRange(x[10000 * 2], 0.85f, 0.95f);
         Assert.True(Math.Abs(x[(10000 + L) * 2]) < 0.01f);
     }
+
+    [Fact]
+    public void Grooves_are_whole_bars_and_start_on_the_beat()
+    {
+        foreach (var g in Groove.All)
+        {
+            if (g != null) foreach (var row in new[] { g.Kick, g.Snare, g.Hat, g.Open }) { Assert.Equal(g.StepsPerBeat * Groove.Beats, row.Length); Assert.All(row, c => Assert.Contains(c, "xo.")); }
+            var m = new Metronome { Bpm = 137, Groove = g, Gain = 1 }; int n = 0; var starts = new List<int>(); float peak = 0;
+            for (int i = 0; i < 44100 * 20; i++) { peak = Math.Max(peak, Math.Abs(m.Next(44100, out bool bar))); if (bar) { n++; starts.Add(i); } }
+            double len = m.BarFrames(44100);
+            for (int k = 0; k < starts.Count; k++) Assert.InRange(starts[k] - k * len, -2, 2);
+            Assert.InRange(peak, 0.3f, 1f);
+        }
+    }
+
+    [Theory]
+    [InlineData(0.9)] // erken basıldı: ölçünün bitmesini bekler
+    [InlineData(1.1)] // geç basıldı: fazlası atılır
+    public void Synced_loop_starts_and_ends_exactly_on_bars(double pressAtBars)
+    {
+        const int Rate = 44100, L = 1900; const int Bar = Rate * 2; // 120 BPM, 4/4
+        var l = new Looper(); l.Attach(Rate); l.Prepare(Rate);
+        var m = new Metronome { Bpm = 120, Gain = 0 }; l.SetRhythm(m);
+        int t = 0; var heard = new List<float>();
+        // Oyuncu ölçünün başında ve sonundan hemen önce vuruyor; sesi L kadar gecikmeli geliyor.
+        float Player(int i) { int inBar = ((i - L) % Bar + Bar) % Bar; return i >= Bar + L && i < 2 * Bar + L && (inBar == 1000 || inBar == Bar - 1000) ? 0.5f : 0; }
+        void Go(int frames) { heard.AddRange(Feed(l, Player, t, frames, L)); t += frames; }
+        Go(Rate); l.Press(); Assert.Equal(LoopState.Armed, l.State);
+        Go(Rate); Go(882); Assert.Equal(LoopState.Recording, l.State);
+        int press = Bar + (int)(pressAtBars * Bar) - t; Go(press); l.Press();
+        Go(2 * Bar + Rate / 2 - t);
+        Assert.Equal(LoopState.Playing, l.State);
+        Assert.Equal(2.0, l.Time.Length, 6);
+        Go(2 * Bar);
+        var x = l.Export()!.Value.Stereo;
+        Assert.InRange(x[1000 * 2], 0.4f, 0.55f); Assert.InRange(x[(Bar - 1000) * 2], 0.4f, 0.55f);
+        // Döngü, ritmin ölçü başlarıyla aynı anda dönüyor.
+        int next = 3 * Bar + 1000;
+        Assert.InRange(heard.Skip((next - 3) * 2).Take(12).Max(), 0.35f, 0.55f);
+        Assert.False(l.OutOfSync); m.Bpm = 100; Assert.True(l.OutOfSync);
+    }
+
+    [Fact]
+    public void Rhythm_removed_while_waiting_does_not_leave_the_looper_stuck()
+    {
+        var l = new Looper(); l.Attach(44100); l.SetRhythm(new Metronome { Bpm = 30 });
+        Feed(l, _ => 0, 0, 1000); l.Press(); Assert.Equal(LoopState.Armed, l.State);
+        l.SetRhythm(null); Assert.Equal(LoopState.Empty, l.State);
+        l.Press(); Assert.Equal(LoopState.Recording, l.State); Feed(l, _ => 0.1f, 0, 44100); l.Press();
+        Assert.Equal(LoopState.Playing, l.State);
+    }
+
+    [Fact]
+    public void Speed_trainer_speeds_up_every_two_repeats_and_stops_at_full_speed()
+    {
+        var t = Tone(220, 5); t.Region = (1, 2); t.Position = 1; t.Speed = 0.9; t.Trainer = true; t.Playing = true;
+        Run(t, 1.7); Assert.Equal(0.9, t.Speed, 3);
+        Run(t, 1.0); Assert.Equal(0.95, t.Speed, 3);
+        Run(t, 12); Assert.Equal(1.0, t.Speed, 3); Assert.True(t.Playing);
+    }
 }

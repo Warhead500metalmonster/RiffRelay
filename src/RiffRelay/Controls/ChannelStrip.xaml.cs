@@ -16,7 +16,7 @@ public partial class ChannelStrip
     public string Title
     {
         get => TitleText.Text;
-        set { TitleText.Text = value; AutomationProperties.SetName(Fader, value + " seviyesi"); AutomationProperties.SetName(MuteToggle, value + " kanalını sessize al"); }
+        set { TitleText.Text = value; AutomationProperties.SetName(Fader, L.F("{0} seviyesi", value)); AutomationProperties.SetName(MuteToggle, L.F("{0} kanalını sessize al", value)); }
     }
     public double Maximum { get => Fader.Maximum; set => Fader.Maximum = value; }
 
@@ -25,7 +25,7 @@ public partial class ChannelStrip
     {
         _setting = true; Fader.Value = volume; _setting = false;
         _muted = muted;
-        ValueText.Text = $"%{Fader.Value:F0}";
+        ValueText.Text = L.Pct(Fader.Value);
         ValueText.Foreground = muted ? Draw.Dim : Draw.Fg;
         MuteToggle.Background = muted ? Draw.Amber : Draw.Raised;
         MuteToggle.Foreground = (Brush)FindResource(muted ? "Ink" : "Fg");
@@ -37,7 +37,7 @@ public partial class ChannelStrip
     void Fader_Changed(object s, RoutedPropertyChangedEventArgs<double> e)
     {
         if (ValueText == null) return;
-        ValueText.Text = $"%{Fader.Value:F0}";
+        ValueText.Text = L.Pct(Fader.Value);
         if (!_setting) VolumeChanged?.Invoke(Fader.Value);
     }
 

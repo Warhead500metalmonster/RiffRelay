@@ -8,18 +8,26 @@ namespace RiffRelay.Pages;
 
 public partial class LooperPage
 {
-    const string Hint = "Boşluk tuşuna bas ve çal, bitince tekrar bas: döngü dönmeye başlar. Bir daha basarsan üstüne kaydeder. Discord'da paylaşıyorsan arkadaşların da duyar.";
+    static string Hint => L.T("Boşluk tuşuna bas ve çal, bitince tekrar bas: döngü dönmeye başlar. Bir daha basarsan üstüne kaydeder. Discord'da paylaşıyorsan arkadaşların da duyar.");
     public Looper Loop { get; } = new();
     public string Folder = "";
     LoopState? _shown;
     bool _running, _undo, _busy;
     int _layers;
 
+    Settings? _set;
+    bool _closing, _off;
+    public event Action? Changed;
+    public void Init(Settings s) { SyncSwitch.IsChecked = Loop.Sync = s.LoopSync; _set = s; }
+    void Sync_Changed(object s, RoutedEventArgs e) { if (_set == null) return; Loop.Sync = _set.LoopSync = SyncSwitch.IsChecked == true; Changed?.Invoke(); }
+
+    public void Relabel() { _shown = null; LoopInfo.Text = Hint; }
+
     public LooperPage() { InitializeComponent(); LoopInfo.Text = Hint; }
 
     public void Press()
     {
-        if (!_running) { LoopInfo.Text = "Önce sol alttan Başlat'a bas."; return; }
+        if (!_running) { LoopInfo.Text = L.T("Önce sol alttan Başlat'a bas."); return; }
         LoopInfo.Text = Hint; Loop.Press();
     }
 
@@ -32,7 +40,7 @@ public partial class LooperPage
     {
         if (_busy || Loop.Export() is not { } x) return;
         _busy = true;
-        var path = Path.Combine(Folder, $"Döngü {DateTime.Now:yyyy-MM-dd HH-mm-ss}.wav");
+        var path = Path.Combine(Folder, L.F("Döngü {0:yyyy-MM-dd HH-mm-ss}.wav", DateTime.Now));
         try
         {
             await Task.Run(() =>
@@ -42,30 +50,31 @@ public partial class LooperPage
                 for (int i = 0; i < b.Length; i++) b[i] = (short)Math.Clamp(x.Stereo[i] * 32768f, -32768, 32767);
                 w.WriteSamples(b, 0, b.Length);
             });
-            LoopInfo.Text = $"Kayıtlara eklendi: {Path.GetFileNameWithoutExtension(path)}";
+            LoopInfo.Text = L.F("Kayıtlara eklendi: {0}", Path.GetFileNameWithoutExtension(path));
         }
-        catch (Exception x2) { Log.Write("Döngü: " + x2); LoopInfo.Text = "Döngü kaydedilemedi."; }
+        catch (Exception x2) { Log.Write("Döngü: " + x2); LoopInfo.Text = L.T("Döngü kaydedilemedi."); }
         finally { _busy = false; }
     }
 
     public void Tick(bool running)
     {
-        var st = Loop.State; int layers = Loop.Layers; bool undo = Loop.CanUndo;
-        if (st != _shown || running != _running || undo != _undo || layers != _layers)
+        var st = Loop.State; int layers = Loop.Layers; bool undo = Loop.CanUndo, closing = Loop.Closing, off = Loop.OutOfSync;
+        if (st != _shown || running != _running || undo != _undo || layers != _layers || closing != _closing || off != _off)
         {
-            (_shown, _running, _undo, _layers) = (st, running, undo, layers);
-            bool has = st is not (LoopState.Empty or LoopState.Recording);
-            LoopMain.Content = st switch { LoopState.Empty => "Döngü kaydet", LoopState.Recording => "Döngüyü kapat", LoopState.Overdub => "Katı bitir", _ => "Üstüne kaydet" };
-            LoopMain.Tag = st is LoopState.Recording or LoopState.Overdub ? "\uE73E" : "\uEA3B";
+            (_shown, _running, _undo, _layers, _closing, _off) = (st, running, undo, layers, closing, off);
+            bool has = st is not (LoopState.Empty or LoopState.Recording or LoopState.Armed);
+            LoopMain.Content = st switch { LoopState.Empty => L.T("Döngü kaydet"), LoopState.Armed or LoopState.Waiting => L.T("Vazgeç"), LoopState.Recording => L.T("Döngüyü kapat"), LoopState.Overdub => L.T("Katı bitir"), _ => L.T("Üstüne kaydet") };
+            LoopMain.Tag = st is LoopState.Armed or LoopState.Waiting ? "\uE711" : st is LoopState.Recording or LoopState.Overdub ? "\uE73E" : "\uEA3B";
             bool rec = st is LoopState.Recording or LoopState.Overdub;
             LoopMain.Background = rec ? Draw.Red : Draw.Amber;
             LoopMain.Foreground = (Brush)FindResource(rec ? "Fg" : "Ink");
-            LoopStop.Content = st == LoopState.Stopped ? "Çal" : "Durdur"; LoopStop.Tag = st == LoopState.Stopped ? "\uF5B0" : "\uEE95";
-            LoopStop.IsEnabled = has && running; LoopUndo.IsEnabled = undo; LoopSave.IsEnabled = has; LoopClear.IsEnabled = st != LoopState.Empty;
+            LoopStop.Content = st == LoopState.Stopped ? L.T("Çal") : L.T("Durdur"); LoopStop.Tag = st == LoopState.Stopped ? "\uF5B0" : "\uEE95";
+            LoopStop.IsEnabled = has && running; LoopMain.IsEnabled = !closing; LoopUndo.IsEnabled = undo; LoopSave.IsEnabled = has; LoopClear.IsEnabled = st != LoopState.Empty;
             LoopStatus.Text = st switch
             {
-                LoopState.Empty => "Döngü yok", LoopState.Recording => "Kaydediliyor", LoopState.Overdub => $"{layers}. kat kaydediliyor",
-                LoopState.Stopped => $"Durdu, {layers} kat", _ => running ? $"Dönüyor, {layers} kat" : "Başlat bekleniyor"
+                LoopState.Empty => L.T("Döngü yok"), LoopState.Armed => L.T("Ölçü başı bekleniyor"), LoopState.Waiting => L.T("Ölçü başında çalacak"),
+                LoopState.Recording => closing ? L.T("Ölçü tamamlanınca dönecek") : L.T("Kaydediliyor"), LoopState.Overdub => L.F("{0}. kat kaydediliyor", layers),
+                LoopState.Stopped => L.F("Durdu, {0} kat", layers), _ => off ? L.T("Ritmin hızı değişti, döngü uymuyor") : running ? L.F("Dönüyor, {0} kat", layers) : L.T("Başlat bekleniyor")
             };
         }
         if (!IsVisible) return;

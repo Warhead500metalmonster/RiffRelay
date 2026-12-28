@@ -39,14 +39,14 @@ public sealed class PracticeTrack : IWaveProvider
     {
         using var r = new MediaFoundationReader(path);
         var f = r.WaveFormat;
-        if (f.BitsPerSample != 16) throw new NotSupportedException("Bu ses biçimi desteklenmiyor.");
-        if (r.TotalTime.TotalMinutes > 20) throw new NotSupportedException("Şarkı 20 dakikadan uzun olamaz.");
+        if (f.BitsPerSample != 16) throw new NotSupportedException(L.T("Bu ses biçimi desteklenmiyor."));
+        if (r.TotalTime.TotalMinutes > 20) throw new NotSupportedException(L.T("Şarkı 20 dakikadan uzun olamaz."));
         var ms = new System.IO.MemoryStream((int)Math.Max(r.Length, 4096));
         var buf = new byte[f.AverageBytesPerSecond];
         for (int n; (n = r.Read(buf.AsSpan())) > 0;) ms.Write(buf, 0, n);
         var src = MemoryMarshal.Cast<byte, short>(ms.GetBuffer().AsSpan(0, (int)ms.Length));
         int ch = f.Channels, frames = src.Length / ch;
-        if (frames < N) throw new NotSupportedException("Dosyada çalınacak ses yok.");
+        if (frames < N) throw new NotSupportedException(L.T("Dosyada çalınacak ses yok."));
         var pcm = new short[frames * 2];
         for (int i = 0; i < frames; i++) { pcm[i * 2] = src[i * ch]; pcm[i * 2 + 1] = src[i * ch + (ch > 1 ? 1 : 0)]; }
         return new(pcm, f.SampleRate);
@@ -105,7 +105,7 @@ public sealed class PracticeTrack : IWaveProvider
         double end = region ? _b : Frames;
         if (_pos >= end)
         {
-            if (region && _pos < _b + H * 2 || !region && _loop) { _pos = region ? _a : 0; _jump = true; }
+            if (region && _pos < _b + H * 2 || !region && _loop) { _pos = region ? _a : 0; _jump = true; Repeated(); }
             else if (_pos >= Frames)
             {
                 // Şarkı bitti: başa sar ve sessizce dur.
@@ -131,6 +131,12 @@ public sealed class PracticeTrack : IWaveProvider
         }
         _prev = s; _pos += H * _speed; _blockPos = 0;
     }
+
+    // Hız çalışması: her iki tekrarda %5 hızlan, normal hıza gelince dur.
+    int _reps;
+    bool _trainer;
+    public bool Trainer { get { lock (_lock) return _trainer; } set { lock (_lock) { _trainer = value; _reps = 0; } } }
+    void Repeated() { if (_trainer && _speed < 1 && ++_reps % 2 == 0) _speed = Math.Min(1, Math.Round(_speed + 0.05, 2)); }
 
     float X(int frame, int ch) => (uint)frame < (uint)Frames ? _pcm[frame * 2 + ch] / 32768f : 0;
 

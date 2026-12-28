@@ -12,7 +12,7 @@ public partial class RecordingsPage
 {
     public sealed record Take(string Path, string Title, string Detail, string Length);
 
-    static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+    static CultureInfo Tr => L.Culture;
     TakeSource? _src;
     SideOutput? _out;
     string? _path;
@@ -28,10 +28,11 @@ public partial class RecordingsPage
     public RecordingsPage() => InitializeComponent();
 
     public void Init(Settings s) { (s.RecordAll ? SrcAll : SrcGuitar).IsChecked = true; _set = s; ShowSource(); }
+    public void Relabel() { ShowSource(); Say(null); if (IsVisible) Refresh(); }
     void Src_Checked(object s, RoutedEventArgs e) { if (_set == null) return; _set.RecordAll = SrcAll.IsChecked == true; ShowSource(); Changed?.Invoke(); }
     void ShowSource() => SrcText.Text = _set!.RecordAll
-        ? "Gitar, döngü, şarkı ve metronom birlikte, duyduğun ses ayarlarıyla kaydedilir."
-        : "Gitar tek başına ve ses kolundan bağımsız kaydedilir.";
+        ? L.T("Gitar, döngü, şarkı ve ritim birlikte, duyduğun ses ayarlarıyla kaydedilir.")
+        : L.T("Gitar tek başına ve ses kolundan bağımsız kaydedilir.");
 
     public async void Refresh()
     {
@@ -72,16 +73,16 @@ public partial class RecordingsPage
         var target = System.IO.Path.ChangeExtension(t.Path, ".mp3");
         try
         {
-            Say("MP3 hazırlanıyor…");
+            Say(L.T("MP3 hazırlanıyor…"));
             await Task.Run(() =>
             {
                 NAudio.MediaFoundation.MediaFoundationApi.Startup();
                 using var r = new WaveFileReader(t.Path);
                 MediaFoundationEncoder.EncodeToMp3(r, target, 192000);
             });
-            Say($"MP3 hazır: {System.IO.Path.GetFileName(target)} ({Size(new FileInfo(target).Length)}). “Klasörü aç”tan ulaşabilirsin.");
+            Say(L.F("MP3 hazır: {0} ({1}). “Klasörü aç”tan ulaşabilirsin.", System.IO.Path.GetFileName(target), Size(new FileInfo(target).Length)));
         }
-        catch (Exception x) { Log.Write("MP3: " + x); try { File.Delete(target); } catch { } Say("MP3 yapılamadı."); }
+        catch (Exception x) { Log.Write("MP3: " + x); try { File.Delete(target); } catch { } Say(L.T("MP3 yapılamadı.")); }
         finally { btn.IsEnabled = true; }
     }
 
@@ -100,10 +101,10 @@ public partial class RecordingsPage
         // Müzik klasöründeki eski kayıt da yeni klasöre taşınır, yoksa yeni adıyla listede görünmez.
         var target = System.IO.Path.Combine(Folder, name + ".wav");
         if (name.Length == 0) { b.Text = t.Title; return; }
-        if (File.Exists(target)) { b.Text = t.Title; Say("Bu adda bir kayıt zaten var."); return; }
+        if (File.Exists(target)) { b.Text = t.Title; Say(L.T("Bu adda bir kayıt zaten var.")); return; }
         if (_path == t.Path) await Stop();
         try { File.Move(t.Path, target); Say(null); }
-        catch (Exception x) { b.Text = t.Title; Say("Adı değiştirilemedi: " + x.Message); return; }
+        catch (Exception x) { b.Text = t.Title; Say(L.T("Adı değiştirilemedi: ") + x.Message); return; }
         Refresh();
     }
 
@@ -118,19 +119,19 @@ public partial class RecordingsPage
         try
         {
             await Stop();
-            if (OutputId() is not { } id) { Say("Çıkış aygıtı bulunamadı. Kulaklığını tak."); return; }
+            if (OutputId() is not { } id) { Say(L.T("Çıkış aygıtı bulunamadı. Kulaklığını tak.")); return; }
             TakeSource? src = null;
             try
             {
                 src = new TakeSource(t.Path) { Gain = _muted ? 0 : 1 };
                 var x = src;
                 var o = await Task.Run(() => new SideOutput(id, x));
-                o.Ended += err => Dispatcher.BeginInvoke(async () => { if (_out == o) { await Stop(); if (err != null) Say("Çıkış aygıtının bağlantısı kesildi."); } });
+                o.Ended += err => Dispatcher.BeginInvoke(async () => { if (_out == o) { await Stop(); if (err != null) Say(L.T("Çıkış aygıtının bağlantısı kesildi.")); } });
                 (_src, _out, _path) = (src, o, t.Path);
                 Seek.Maximum = Math.Max(0.1, src.Length);
                 PlayName.Text = t.Title; PlayerBox.Visibility = Visibility.Visible; Say(null);
             }
-            catch (Exception x) { src?.Dispose(); Say("Kayıt açılamadı: " + x.Message); }
+            catch (Exception x) { src?.Dispose(); Say(L.T("Kayıt açılamadı: ") + x.Message); }
         }
         finally { _busy = false; }
     }
@@ -164,7 +165,7 @@ public partial class RecordingsPage
         try
         {
             FileSystem.DeleteFile(t.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-            Say($"“{t.Title}” Geri Dönüşüm Kutusu'na taşındı.");
+            Say(L.F("“{0}” Geri Dönüşüm Kutusu'na taşındı.", t.Title));
         }
         catch (Exception x) { Say("Silinemedi: " + x.Message); }
         Refresh();

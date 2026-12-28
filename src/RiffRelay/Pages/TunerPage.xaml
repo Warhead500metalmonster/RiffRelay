@@ -2,8 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay">
   <StackPanel>
     <DockPanel Margin="0,0,0,12" Height="38">
-      <ComboBox x:Name="TuningBox" DockPanel.Dock="Right" Width="230" VerticalAlignment="Center" SelectionChanged="Tuning_Changed" AutomationProperties.Name="Akort düzeni"/>
-      <TextBlock Style="{StaticResource H1}" Margin="0" Text="Akort aleti" VerticalAlignment="Center"/>
+      <ComboBox x:Name="TuningBox" DockPanel.Dock="Right" Width="230" VerticalAlignment="Center" SelectionChanged="Tuning_Changed" AutomationProperties.Name="{g:T 'Akort düzeni'}"/>
+      <TextBlock Style="{StaticResource H1}" Margin="0" Text="{g:T 'Akort aleti'}" VerticalAlignment="Center"/>
     </DockPanel>
     <Border Style="{StaticResource CardBox}" Padding="24,18,24,20">
       <StackPanel>
@@ -12,7 +12,7 @@
           <TextBlock x:Name="OctText" FontSize="26" Foreground="{StaticResource Dim}" VerticalAlignment="Bottom" Margin="4,0,0,26"/>
         </StackPanel>
         <g:CentsScale x:Name="Scale" Height="78" Margin="0,4,0,12"/>
-        <TextBlock x:Name="AdviceText" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="Bir tele tek başına vur"/>
+        <TextBlock x:Name="AdviceText" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
         <TextBlock x:Name="HzText" Style="{StaticResource Label}" HorizontalAlignment="Center" Margin="0,4,0,0" Text=" "/>
       </StackPanel>
     </Border>
@@ -20,13 +20,13 @@
     <Border Style="{StaticResource CardBox}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="24,0,0,0">
-          <TextBlock Style="{StaticResource Label}" Text="La (A4)" Margin="0,0,10,0"/>
-          <Button Style="{StaticResource IconBtn}" Width="32" Height="32" Content="&#xE738;" FontSize="12" Tag="-1" Click="A4_Click" AutomationProperties.Name="Referansı düşür"/>
+          <TextBlock Style="{StaticResource Label}" Text="{g:T 'La (A4)'}" Margin="0,0,10,0"/>
+          <Button Style="{StaticResource IconBtn}" Width="32" Height="32" Content="&#xE738;" FontSize="12" Tag="-1" Click="A4_Click" AutomationProperties.Name="{g:T 'Referansı düşür'}"/>
           <TextBlock x:Name="A4Text" Width="66" TextAlignment="Center" VerticalAlignment="Center"/>
-          <Button Style="{StaticResource IconBtn}" Width="32" Height="32" Content="&#xE710;" FontSize="12" Tag="1" Click="A4_Click" AutomationProperties.Name="Referansı yükselt"/>
+          <Button Style="{StaticResource IconBtn}" Width="32" Height="32" Content="&#xE710;" FontSize="12" Tag="1" Click="A4_Click" AutomationProperties.Name="{g:T 'Referansı yükselt'}"/>
         </StackPanel>
         <CheckBox x:Name="MuteSwitch" Style="{StaticResource Switch}" Checked="Mute_Click" Unchecked="Mute_Click" HorizontalAlignment="Left"
-                  Content="Bu sayfadayken gitarı sustur (arkadaşların da duymaz)"/>
+                  Content="{g:T 'Bu sayfadayken gitarı sustur (arkadaşların da duymaz)'}"/>
       </DockPanel>
     </Border>
   </StackPanel>

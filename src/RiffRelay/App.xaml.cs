@@ -35,6 +35,7 @@ public partial class App : Application
         try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High; } catch { }
         Audio.WavRecorder.Prepare();
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
+        L.Set(Settings.Load().Language);
         new MainWindow().Show();
     }
 

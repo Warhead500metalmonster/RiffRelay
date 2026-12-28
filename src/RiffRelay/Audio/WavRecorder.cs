@@ -35,7 +35,7 @@ public sealed class WavRecorder : IDisposable
     {
         int n = stereo.Length / 2;
         if (_stop || Error != null) return;
-        if (_w - Volatile.Read(ref _r) + n > Frames) { Error = "Disk kayda yetişemedi."; return; }
+        if (_w - Volatile.Read(ref _r) + n > Frames) { Error = L.T("Disk kayda yetişemedi."); return; }
         for (int i = 0; i < n; i++)
         {
             int p = (int)((_w + i) & Mask) * 2;
@@ -72,8 +72,8 @@ public sealed class WavRecorder : IDisposable
                 Thread.Sleep(30);
             }
         }
-        catch (Exception e) { Error = "Kayıt yazılamadı: " + e.Message; }
-        try { _writer.Dispose(); } catch (Exception e) { Error ??= "Kayıt kapatılamadı: " + e.Message; }
+        catch (Exception e) { Error = L.T("Kayıt yazılamadı: ") + e.Message; }
+        try { _writer.Dispose(); } catch (Exception e) { Error ??= L.T("Kayıt kapatılamadı: ") + e.Message; }
     }
 
     static short ToShort(float v) => (short)Math.Clamp(MathF.Round(v * 32768f), -32768f, 32767f);

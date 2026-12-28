@@ -76,7 +76,7 @@ public sealed class AudioEngine : IDisposable
             _bridgeReady.Set();
             return;
         }
-        var e = _error ?? new TimeoutException("Ses aygıtı yanıt vermedi.");
+        var e = _error ?? new TimeoutException(L.T("Ses aygıtı yanıt vermedi."));
         Dispose();
         throw e;
     }
@@ -157,7 +157,7 @@ public sealed class AudioEngine : IDisposable
                 }
                 if (any) lastData = now;
                 else if (!_opt.InputIsLoopback && Stopwatch.GetElapsedTime(lastData).TotalSeconds > 3)
-                    throw new TimeoutException("Girişten ses gelmiyor.");
+                    throw new TimeoutException(L.T("Girişten ses gelmiyor."));
             }
         }
         finally { try { client.Stop(); } catch { } }
@@ -216,7 +216,7 @@ public sealed class AudioEngine : IDisposable
             {
                 int w = WaitHandle.WaitAny(waits, 2000);
                 if (w == 1) return;
-                if (w == WaitHandle.WaitTimeout) throw new TimeoutException("Çıkış aygıtı yanıt vermiyor.");
+                if (w == WaitHandle.WaitTimeout) throw new TimeoutException(L.T("Çıkış aygıtı yanıt vermiyor."));
                 long now = Stopwatch.GetTimestamp();
                 int padding = client.CurrentPadding;
                 double gapMs = (now - last) * 1000.0 / Stopwatch.Frequency;
@@ -269,7 +269,7 @@ public sealed class AudioEngine : IDisposable
                 if (raw && !loopback)
                     try { client.SetClientProperties(AudioStreamCategory.Other, AudioClientStreamOptions.Raw); } catch { }
                 fmt = client.MixFormat;
-                if (fmt.BitsPerSample != 32) throw new NotSupportedException("Aygıtın ses biçimi desteklenmiyor.");
+                if (fmt.BitsPerSample != 32) throw new NotSupportedException(L.T("Aygıtın ses biçimi desteklenmiyor."));
                 low = false;
                 if (attempt == 0 && !loopback && _opt.Mode != LatencyMode.Guvenli && client.SupportsAudioClient3)
                 {

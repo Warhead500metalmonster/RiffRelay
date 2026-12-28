@@ -15,18 +15,18 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <Button x:Name="UpdateBtn" Style="{StaticResource Btn}" Background="{StaticResource Amber}" Foreground="{StaticResource Ink}" FontSize="12.5" Padding="12,4" Margin="0,8,10,8" Visibility="Collapsed" Click="Update_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
-          <Button Style="{StaticResource WinBtn}" Content="&#xE921;" Click="Min_Click" AutomationProperties.Name="Simge durumuna küçült"/>
-          <Button x:Name="MaxBtn" Style="{StaticResource WinBtn}" Content="&#xE922;" Click="Max_Click" AutomationProperties.Name="Ekranı kapla"/>
-          <Button Style="{StaticResource WinBtn}" Background="#C42B1C" Content="&#xE8BB;" Click="Close_Click" AutomationProperties.Name="Kapat"/>
+          <Button Style="{StaticResource WinBtn}" Content="&#xE921;" Click="Min_Click" AutomationProperties.Name="{g:T 'Simge durumuna küçült'}"/>
+          <Button x:Name="MaxBtn" Style="{StaticResource WinBtn}" Content="&#xE922;" Click="Max_Click" AutomationProperties.Name="{g:T 'Ekranı kapla'}"/>
+          <Button Style="{StaticResource WinBtn}" Background="#C42B1C" Content="&#xE8BB;" Click="Close_Click" AutomationProperties.Name="{g:T 'Kapat'}"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="30,0,0,0">
           <Image Source="app.ico" Width="24" Height="24" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
           <TextBlock Text="RiffRelay" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-          <TextBlock Text="Sonicake Pocket Master için" FontSize="12.5" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="10,1,0,0"/>
+          <TextBlock Text="{g:T 'Sonicake Pocket Master için'}" FontSize="12.5" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="10,1,0,0"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,18,0">
           <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Dim}" Margin="0,1,8,0"/>
-          <TextBlock x:Name="StatusText" Text="Durduruldu" FontSize="13" VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText"/>
+          <TextBlock x:Name="StatusText" FontSize="13" VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText"/>
           <TextBlock x:Name="PathText" FontSize="13" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="14,0,0,0" MaxWidth="400" TextTrimming="CharacterEllipsis"/>
           <TextBlock x:Name="TopLat" FontSize="13" VerticalAlignment="Center" Margin="14,0,0,0"/>
         </StackPanel>
@@ -38,15 +38,15 @@
       <DockPanel Margin="0,8">
         <StackPanel DockPanel.Dock="Bottom">
           <RadioButton x:Name="NavHelp" Style="{StaticResource Nav}" Tag="&#xE72D;" Content="Discord" Checked="Nav_Checked"/>
-          <RadioButton x:Name="NavSet" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Ayarlar" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavSet" Style="{StaticResource Nav}" Tag="&#xE713;" Content="{g:T 'Ayarlar'}" Checked="Nav_Checked"/>
         </StackPanel>
         <StackPanel>
-          <RadioButton x:Name="NavPlay" Style="{StaticResource Nav}" Tag="&#xE9E9;" Content="Mikser" Checked="Nav_Checked"/>
-          <RadioButton x:Name="NavTuner" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Akort" Checked="Nav_Checked"/>
-          <RadioButton x:Name="NavMetro" Style="{StaticResource Nav}" Tag="&#xE916;" Content="Metronom" Checked="Nav_Checked"/>
-          <RadioButton x:Name="NavPractice" Style="{StaticResource Nav}" Tag="&#xE8D6;" Content="Eşlik" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavPlay" Style="{StaticResource Nav}" Tag="&#xE9E9;" Content="{g:T 'Mikser'}" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavTuner" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="{g:T 'Akort'}" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavMetro" Style="{StaticResource Nav}" Tag="&#xE916;" Content="{g:T 'Ritim'}" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavPractice" Style="{StaticResource Nav}" Tag="&#xE8D6;" Content="{g:T 'Eşlik'}" Checked="Nav_Checked"/>
           <RadioButton x:Name="NavLoop" Style="{StaticResource Nav}" Tag="&#xE8EE;" Content="Looper" Checked="Nav_Checked"/>
-          <RadioButton x:Name="NavTakes" Style="{StaticResource Nav}" Tag="&#xE7C8;" Content="Kayıtlar" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavTakes" Style="{StaticResource Nav}" Tag="&#xE7C8;" Content="{g:T 'Kayıtlar'}" Checked="Nav_Checked"/>
         </StackPanel>
       </DockPanel>
     </Border>
@@ -73,7 +73,7 @@
                 <Border x:Name="ClipBox" DockPanel.Dock="Right" Visibility="Hidden" Background="{StaticResource Red}" CornerRadius="4" Padding="9,2">
                   <TextBlock x:Name="ClipText" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock Text="Giriş sinyali" VerticalAlignment="Center"/>
+                <TextBlock Text="{g:T 'Giriş sinyali'}" VerticalAlignment="Center"/>
               </DockPanel>
               <g:LevelMeter x:Name="Meter" DockPanel.Dock="Bottom"/>
               <g:WaveView x:Name="Wave" Margin="0,0,0,16"/>
@@ -87,16 +87,16 @@
               <Grid.Resources>
                 <DataTemplate x:Key="Dev"><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/></DataTemplate>
               </Grid.Resources>
-              <TextBlock Style="{StaticResource Label}" Text="Giriş (gitar)" Margin="0,0,0,6"/>
-              <ComboBox x:Name="InputBox" Grid.Row="1" ItemTemplate="{StaticResource Dev}" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}" HorizontalAlignment="Stretch" SelectionChanged="Input_Changed" AutomationProperties.Name="Giriş"/>
-              <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="Çıkış (kulaklık)" Margin="0,0,0,6"/>
-              <ComboBox x:Name="OutputBox" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource Dev}" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}" HorizontalAlignment="Stretch" SelectionChanged="Output_Changed" AutomationProperties.Name="Çıkış"/>
+              <TextBlock Style="{StaticResource Label}" Text="{g:T 'Giriş (gitar)'}" Margin="0,0,0,6"/>
+              <ComboBox x:Name="InputBox" Grid.Row="1" ItemTemplate="{StaticResource Dev}" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}" HorizontalAlignment="Stretch" SelectionChanged="Input_Changed" AutomationProperties.Name="{g:T 'Giriş'}"/>
+              <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="{g:T 'Çıkış (kulaklık)'}" Margin="0,0,0,6"/>
+              <ComboBox x:Name="OutputBox" Grid.Row="1" Grid.Column="2" ItemTemplate="{StaticResource Dev}" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}" HorizontalAlignment="Stretch" SelectionChanged="Output_Changed" AutomationProperties.Name="{g:T 'Çıkış'}"/>
               <DockPanel Grid.Row="3" Grid.ColumnSpan="3">
                 <Border Background="{StaticResource Bg}" CornerRadius="5" Padding="3" Width="250" HorizontalAlignment="Left">
                   <UniformGrid Rows="1">
-                    <RadioButton x:Name="ModeLow" GroupName="Mode" Style="{StaticResource Seg}" Content="Düşük" Checked="Mode_Checked"/>
+                    <RadioButton x:Name="ModeLow" GroupName="Mode" Style="{StaticResource Seg}" Content="{g:T 'Düşük'}" Checked="Mode_Checked"/>
                     <RadioButton x:Name="ModeNormal" GroupName="Mode" Style="{StaticResource Seg}" Content="Normal" Checked="Mode_Checked"/>
-                    <RadioButton x:Name="ModeSafe" GroupName="Mode" Style="{StaticResource Seg}" Content="Güvenli" Checked="Mode_Checked"/>
+                    <RadioButton x:Name="ModeSafe" GroupName="Mode" Style="{StaticResource Seg}" Content="{g:T 'Güvenli'}" Checked="Mode_Checked"/>
                   </UniformGrid>
                 </Border>
                 <TextBlock x:Name="LatText" VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold" Margin="16,0,0,0" MinWidth="52" Text="–"/>
@@ -107,10 +107,10 @@
 
           <Border Grid.Column="2" Grid.RowSpan="3" Style="{StaticResource CardBox}" Padding="10,16">
             <UniformGrid Rows="1">
-              <c:ChannelStrip x:Name="ChGuitar" Title="Gitar" Maximum="200"/>
-              <c:ChannelStrip x:Name="ChLoop" Title="Döngü" Maximum="200"/>
-              <c:ChannelStrip x:Name="ChTrack" Title="Eşlik"/>
-              <c:ChannelStrip x:Name="ChMetro" Title="Metronom"/>
+              <c:ChannelStrip x:Name="ChGuitar" Maximum="200"/>
+              <c:ChannelStrip x:Name="ChLoop" Maximum="200"/>
+              <c:ChannelStrip x:Name="ChTrack"/>
+              <c:ChannelStrip x:Name="ChMetro"/>
             </UniformGrid>
           </Border>
         </Grid>
@@ -126,23 +126,23 @@
             <StackPanel.Resources>
               <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,0,0,10"/><Setter Property="Foreground" Value="{StaticResource Fg}"/><Setter Property="LineHeight" Value="21"/></Style>
             </StackPanel.Resources>
-            <TextBlock Style="{StaticResource H1}" Text="Discord'da nasıl paylaşırım?"/>
+            <TextBlock Style="{StaticResource H1}" Text="{g:T 'Discord\'da nasıl paylaşırım?'}"/>
             <Border Style="{StaticResource CardBox}" Margin="0,0,0,10" Padding="20,18,20,8">
               <StackPanel>
-                <TextBlock><Run Foreground="{StaticResource Amber}" FontWeight="Bold">1.</Run> Sol alttaki <Bold>Başlat</Bold> düğmesine bas. Gitarı kulaklığında duymalısın.</TextBlock>
-                <TextBlock><Run Foreground="{StaticResource Amber}" FontWeight="Bold">2.</Run> Discord'da sesli kanala gir ve <Bold>Ekranını Paylaş</Bold> düğmesine tıkla.</TextBlock>
-                <TextBlock><Run Foreground="{StaticResource Amber}" FontWeight="Bold">3.</Run> Uygulamalar listesinden <Bold>RiffRelay</Bold> penceresini seç. Tüm ekranı seçme.</TextBlock>
-                <TextBlock><Run Foreground="{StaticResource Amber}" FontWeight="Bold">4.</Run> Yayın ayarında <Bold>ses paylaşımının açık</Bold> olduğuna bak ve yayını başlat.</TextBlock>
-                <TextBlock><Run Foreground="{StaticResource Amber}" FontWeight="Bold">5.</Run> Arkadaşların <Bold>yayınını izlemeye başlasın</Bold>. Yayını açmayan gitarı duymaz.</TextBlock>
+                <TextBlock g:Ui.Rich="{g:T '1. Sol alttaki **Başlat** düğmesine bas. Gitarı kulaklığında duymalısın.'}"/>
+                <TextBlock g:Ui.Rich="{g:T '2. Discord\'da sesli kanala gir ve **Ekranını Paylaş** düğmesine tıkla.'}"/>
+                <TextBlock g:Ui.Rich="{g:T '3. Uygulamalar listesinden **RiffRelay** penceresini seç. Tüm ekranı seçme.'}"/>
+                <TextBlock g:Ui.Rich="{g:T '4. Yayın ayarında **ses paylaşımının açık** olduğuna bak ve yayını başlat.'}"/>
+                <TextBlock g:Ui.Rich="{g:T '5. Arkadaşların **yayınını izlemeye başlasın**. Yayını açmayan gitarı duymaz.'}"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource CardBox}" Padding="20,18,20,8">
               <StackPanel>
-                <TextBlock FontWeight="SemiBold">Dikkat et</TextBlock>
-                <TextBlock Foreground="{StaticResource Dim}">Yayındayken bu pencereyi simge durumuna küçültme.</TextBlock>
-                <TextBlock Foreground="{StaticResource Dim}">Discord'un mikrofonu Pocket Master olmasın; kendi mikrofonun olsun. Yoksa arkadaşların gitarı iki kere duyar.</TextBlock>
-                <TextBlock Foreground="{StaticResource Dim}">Buradaki ses seviyesi, Sustur, döngü, metronom, eşlik şarkısı ve dinlediğin kayıtlar arkadaşlarına da gider.</TextBlock>
-                <TextBlock Foreground="{StaticResource Dim}">Gecikme rahatsız ederse kulaklığı doğrudan Pocket Master'a tak, buradaki çıkışı da kullanmadığın bir aygıt yap. Sen gecikmesiz duyarsın, Discord yine sesi alır.</TextBlock>
+                <TextBlock FontWeight="SemiBold" g:Ui.Rich="{g:T 'Dikkat et'}"/>
+                <TextBlock Foreground="{StaticResource Dim}" g:Ui.Rich="{g:T 'Yayındayken bu pencereyi simge durumuna küçültme.'}"/>
+                <TextBlock Foreground="{StaticResource Dim}" g:Ui.Rich="{g:T 'Discord\'un mikrofonu Pocket Master olmasın; kendi mikrofonun olsun. Yoksa arkadaşların gitarı iki kere duyar.'}"/>
+                <TextBlock Foreground="{StaticResource Dim}" g:Ui.Rich="{g:T 'Buradaki ses seviyesi, Sustur, döngü, ritim, eşlik şarkısı ve dinlediğin kayıtlar arkadaşlarına da gider.'}"/>
+                <TextBlock Foreground="{StaticResource Dim}" g:Ui.Rich="{g:T 'Gecikme rahatsız ederse kulaklığı doğrudan Pocket Master\'a tak, buradaki çıkışı da kullanmadığın bir aygıt yap. Sen gecikmesiz duyarsın, Discord yine sesi alır.'}"/>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -150,51 +150,63 @@
 
         <ScrollViewer x:Name="PageSet" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
           <StackPanel>
-            <TextBlock Style="{StaticResource H1}" Text="Ayarlar"/>
+            <TextBlock Style="{StaticResource H1}" Text="{g:T 'Ayarlar'}"/>
+            <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
+              <DockPanel>
+                <Border DockPanel.Dock="Right" Background="{StaticResource Bg}" CornerRadius="5" Padding="3" Width="330">
+                  <UniformGrid Rows="1">
+                    <RadioButton x:Name="LangAuto" GroupName="Lang" Style="{StaticResource Seg}" Content="{g:T 'Windows dili'}" Checked="Lang_Checked"/>
+                    <RadioButton x:Name="LangTr" GroupName="Lang" Style="{StaticResource Seg}" Content="Türkçe" Checked="Lang_Checked"/>
+                    <RadioButton x:Name="LangEn" GroupName="Lang" Style="{StaticResource Seg}" Content="English" Checked="Lang_Checked"/>
+                  </UniformGrid>
+                </Border>
+                <TextBlock Text="{g:T 'Dil'}" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
             <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
               <StackPanel>
-                <CheckBox x:Name="AutoSwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="Açılınca kendiliğinden başlat">
-                  <StackPanel><TextBlock Text="Açılınca kendiliğinden başlat"/><TextBlock Style="{StaticResource Label}" Text="Uygulama açılır açılmaz gitar sesi gelir."/></StackPanel>
+                <CheckBox x:Name="AutoSwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="{g:T 'Açılınca kendiliğinden başlat'}">
+                  <StackPanel><TextBlock Text="{g:T 'Açılınca kendiliğinden başlat'}"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Uygulama açılır açılmaz gitar sesi gelir.'}"/></StackPanel>
                 </CheckBox>
                 <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-                <CheckBox x:Name="TopSwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="Pencere hep üstte kalsın">
-                  <StackPanel><TextBlock Text="Pencere hep üstte kalsın"/><TextBlock Style="{StaticResource Label}" Text="Başka programların arkasında kaybolmaz."/></StackPanel>
+                <CheckBox x:Name="TopSwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="{g:T 'Pencere hep üstte kalsın'}">
+                  <StackPanel><TextBlock Text="{g:T 'Pencere hep üstte kalsın'}"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Başka programların arkasında kaybolmaz.'}"/></StackPanel>
                 </CheckBox>
                 <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-                <CheckBox x:Name="KeySwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="Her yerden sustur">
-                  <StackPanel><TextBlock Text="Her yerden sustur: Ctrl + Shift + F3"/><TextBlock x:Name="KeyText" Style="{StaticResource Label}" Text="Oyun ya da Discord öndeyken de çalışır."/></StackPanel>
+                <CheckBox x:Name="KeySwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="{g:T 'Her yerden sustur'}">
+                  <StackPanel><TextBlock Text="{g:T 'Her yerden sustur: Ctrl + Shift + F3'}"/><TextBlock x:Name="KeyText" Style="{StaticResource Label}"/></StackPanel>
                 </CheckBox>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
               <StackPanel>
-                <CheckBox x:Name="UpdSwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="Otomatik güncelle">
-                  <StackPanel><TextBlock Text="Otomatik güncelle"/><TextBlock Style="{StaticResource Label}" Text="Arka planda iner, uygulamayı kapatınca kurulur. Çalarken seni bölmez."/></StackPanel>
+                <CheckBox x:Name="UpdSwitch" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" AutomationProperties.Name="{g:T 'Otomatik güncelle'}">
+                  <StackPanel><TextBlock Text="{g:T 'Otomatik güncelle'}"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Arka planda iner, uygulamayı kapatınca kurulur. Çalarken seni bölmez.'}"/></StackPanel>
                 </CheckBox>
                 <DockPanel Margin="0,14,0,0">
-                  <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Yenilikler" Click="News_Click" Margin="8,0,0,0"/>
-                  <Button x:Name="CheckBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Şimdi denetle" Click="Check_Click"/>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{g:T 'Yenilikler'}" Click="News_Click" Margin="8,0,0,0"/>
+                  <Button x:Name="CheckBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{g:T 'Şimdi denetle'}" Click="Check_Click"/>
                   <TextBlock x:Name="UpdText" Style="{StaticResource Label}" Margin="0,0,16,0"/>
                 </DockPanel>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
               <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Ses ayarını aç" Click="Sound_Click" Margin="20,0,0,0" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{g:T 'Ses ayarını aç'}" Click="Sound_Click" Margin="20,0,0,0" VerticalAlignment="Center"/>
                 <StackPanel>
-                  <TextBlock Text="“Bu aygıtı dinle” kapalı olmalı"/>
-                  <TextBlock x:Name="ListenText" Style="{StaticResource Label}" Text="Windows'ta gitar girişinde bu ayar açıksa ses çift gelir."/>
+                  <TextBlock Text="{g:T '“Bu aygıtı dinle” kapalı olmalı'}"/>
+                  <TextBlock x:Name="ListenText" Style="{StaticResource Label}" Text="{g:T 'Windows\'ta gitar girişinde bu ayar açıksa ses çift gelir.'}"/>
                 </StackPanel>
               </DockPanel>
             </Border>
             <Border Style="{StaticResource CardBox}">
               <StackPanel>
-                <TextBlock Text="Klavye kısayolları" Margin="0,0,0,6"/>
-                <TextBlock Style="{StaticResource Label}" LineHeight="22" Text="F2  Başlat / Durdur&#10;F3  Sustur / Sesi aç&#10;F4  Kaydet / Kaydı bitir&#10;Boşluk  Looper sayfasında döngü düğmesi"/>
+                <TextBlock Text="{g:T 'Klavye kısayolları'}" Margin="0,0,0,6"/>
+                <TextBlock Style="{StaticResource Label}" LineHeight="22" Text="{g:T 'F2  Başlat / Durdur&#10;F3  Sustur / Sesi aç&#10;F4  Kaydet / Kaydı bitir&#10;Boşluk  Looper sayfasında döngü düğmesi'}"/>
               </StackPanel>
             </Border>
             <TextBlock x:Name="VersionText" Style="{StaticResource Label}" Margin="4,14,0,0"/>
-            <TextBlock Style="{StaticResource Label}" Margin="4,2,0,0" Text="Sonicake Pocket Master için yapıldı. Bağımsız bir projedir, Sonicake ile resmî bağı yoktur."/>
+            <TextBlock Style="{StaticResource Label}" Margin="4,2,0,0" Text="{g:T 'Sonicake Pocket Master için yapıldı. Bağımsız bir projedir, Sonicake ile resmî bağı yoktur.'}"/>
           </StackPanel>
         </ScrollViewer>
       </Grid>
@@ -203,12 +215,12 @@
     <!-- Alt çubuk: çalma ve kayıt -->
     <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Rail}" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="16,0">
       <DockPanel VerticalAlignment="Center">
-        <Button x:Name="StartBtn" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="136" Height="44" FontSize="16" FontWeight="SemiBold" Padding="0" Click="Start_Click" ToolTip="Gitar sesini başlat ya da durdur (F2)"/>
-        <Button x:Name="RecBtn" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="124" Height="44" Padding="0" Margin="8,0,0,0" Click="Rec_Click" IsEnabled="False" ToolTip="Gitarı kaydet (F4)"/>
-        <Button x:Name="MuteBtn" g:Ui.Icon="True" DockPanel.Dock="Right" Style="{StaticResource Btn}" Width="124" Height="44" Padding="0" Click="Mute_Click" ToolTip="Bütün sesleri sustur (F3)"/>
+        <Button x:Name="StartBtn" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="136" Height="44" FontSize="16" FontWeight="SemiBold" Padding="0" Click="Start_Click" ToolTip="{g:T 'Gitar sesini başlat ya da durdur (F2)'}"/>
+        <Button x:Name="RecBtn" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="124" Height="44" Padding="0" Margin="8,0,0,0" Click="Rec_Click" IsEnabled="False" ToolTip="{g:T 'Gitarı kaydet (F4)'}"/>
+        <Button x:Name="MuteBtn" g:Ui.Icon="True" DockPanel.Dock="Right" Style="{StaticResource Btn}" Width="124" Height="44" Padding="0" Click="Mute_Click" ToolTip="{g:T 'Bütün sesleri sustur (F3)'}"/>
         <Border DockPanel.Dock="Right" BorderBrush="{StaticResource Edge}" BorderThickness="1,0,1,0" Margin="0,0,16,0" Padding="16,0" Height="44">
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="BarTrack" Style="{StaticResource IconBtn}" Click="BarTrack_Click" AutomationProperties.Name="Eşlik şarkısını çal" VerticalAlignment="Center"/>
+            <Button x:Name="BarTrack" Style="{StaticResource IconBtn}" Click="BarTrack_Click" AutomationProperties.Name="{g:T 'Eşlik şarkısını çal'}" VerticalAlignment="Center"/>
             <StackPanel VerticalAlignment="Center" Margin="12,0,0,0" Width="150">
               <TextBlock x:Name="BarTrackName" FontSize="13" TextTrimming="CharacterEllipsis"/>
               <TextBlock x:Name="BarTrackTime" FontSize="12" Foreground="{StaticResource Dim}"/>
@@ -217,7 +229,7 @@
         </Border>
         <Border DockPanel.Dock="Right" BorderBrush="{StaticResource Edge}" BorderThickness="1,0,0,0" Padding="16,0" Height="44">
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="BarMetro" Style="{StaticResource IconBtn}" Content="&#xE916;" Click="BarMetro_Click" AutomationProperties.Name="Metronomu aç ya da kapat" VerticalAlignment="Center"/>
+            <Button x:Name="BarMetro" Style="{StaticResource IconBtn}" Content="&#xE916;" Click="BarMetro_Click" AutomationProperties.Name="{g:T 'Ritmi aç ya da kapat'}" VerticalAlignment="Center"/>
             <StackPanel VerticalAlignment="Center" Margin="12,0,0,0" Width="58">
               <TextBlock x:Name="BarBpm" FontSize="13"/>
               <TextBlock FontSize="12" Foreground="{StaticResource Dim}" Text="BPM"/>

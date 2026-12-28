@@ -1,36 +1,42 @@
 <UserControl x:Class="RiffRelay.Pages.MetronomePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay">
   <StackPanel>
-    <TextBlock Style="{StaticResource H1}" Text="Metronom"/>
-    <Border Style="{StaticResource CardBox}" Padding="24,20,24,24" Margin="0,0,0,10">
+    <TextBlock Style="{StaticResource H1}" Text="{g:T 'Ritim'}"/>
+    <Border Style="{StaticResource CardBox}" Padding="24,14,24,16" Margin="0,0,0,10">
       <StackPanel>
         <StackPanel x:Name="Dots" Orientation="Horizontal" HorizontalAlignment="Center" Height="30"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
-          <Button Style="{StaticResource IconBtn}" Content="&#xE738;" Tag="-1" Click="Step_Click" AutomationProperties.Name="Yavaşlat"/>
-          <TextBlock x:Name="BpmText" Text="100" FontSize="84" FontWeight="SemiBold" Width="220" TextAlignment="Center" VerticalAlignment="Center"/>
-          <Button Style="{StaticResource IconBtn}" Content="&#xE710;" Tag="1" Click="Step_Click" AutomationProperties.Name="Hızlandır"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+          <Button Style="{StaticResource IconBtn}" Content="&#xE738;" Tag="-1" Click="Step_Click" AutomationProperties.Name="{g:T 'Yavaşlat'}"/>
+          <TextBlock x:Name="BpmText" Text="100" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="58" FontWeight="SemiBold" Width="220" TextAlignment="Center" VerticalAlignment="Center"/>
+          <Button Style="{StaticResource IconBtn}" Content="&#xE710;" Tag="1" Click="Step_Click" AutomationProperties.Name="{g:T 'Hızlandır'}"/>
         </StackPanel>
-        <TextBlock Style="{StaticResource Label}" Text="dakikadaki vuruş (BPM)" HorizontalAlignment="Center" Margin="0,-4,0,12"/>
-        <Slider x:Name="BpmSlider" Style="{StaticResource Sld}" Minimum="30" Maximum="260" SmallChange="1" LargeChange="5" ValueChanged="Bpm_Changed" AutomationProperties.Name="Metronom hızı"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-          <Button x:Name="MetroBtn" Style="{StaticResource Btn}" Width="190" Height="46" FontSize="16" FontWeight="SemiBold" Content="Metronomu başlat" Click="Toggle_Click"/>
-          <Button x:Name="TapBtn" Style="{StaticResource Btn}" Width="150" Height="46" Margin="10,0,0,0" Content="Tıklayarak ayarla" Click="Tap_Click" ToolTip="Şarkının temposunda art arda tıkla"/>
+        <TextBlock Style="{StaticResource Label}" Text="{g:T 'dakikadaki vuruş (BPM)'}" HorizontalAlignment="Center" Margin="0,-4,0,12"/>
+        <Slider x:Name="BpmSlider" Style="{StaticResource Sld}" Minimum="30" Maximum="260" SmallChange="1" LargeChange="5" ValueChanged="Bpm_Changed" AutomationProperties.Name="{g:T 'Ritim hızı'}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+          <Button x:Name="MetroBtn" Style="{StaticResource Btn}" Width="190" Height="46" FontSize="16" FontWeight="SemiBold" Click="Toggle_Click"/>
+          <Button x:Name="TapBtn" Style="{StaticResource Btn}" Width="150" Height="46" Margin="10,0,0,0" Content="{g:T 'Tıklayarak ayarla'}" Click="Tap_Click" ToolTip="{g:T 'Şarkının temposunda art arda tıkla'}"/>
         </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
+      <StackPanel>
+        <TextBlock Style="{StaticResource Label}" Text="{g:T 'Ritim seç'}" Margin="0,0,0,8"/>
+        <Border Background="{StaticResource Bg}" CornerRadius="5" Padding="3"><UniformGrid x:Name="GrooveGrid" Rows="1"/></Border>
       </StackPanel>
     </Border>
     <Border Style="{StaticResource CardBox}">
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <StackPanel>
-          <TextBlock Style="{StaticResource Label}" Text="Ölçüdeki vuruş" Margin="0,0,0,8"/>
-          <Border Background="{StaticResource Bg}" CornerRadius="7" Padding="3"><UniformGrid x:Name="BeatsGrid" Rows="1"/></Border>
+        <StackPanel x:Name="BeatsPanel">
+          <TextBlock Style="{StaticResource Label}" Text="{g:T 'Ölçüdeki vuruş'}" Margin="0,0,0,8"/>
+          <Border Background="{StaticResource Bg}" CornerRadius="5" Padding="3"><UniformGrid x:Name="BeatsGrid" Rows="1"/></Border>
         </StackPanel>
         <StackPanel Grid.Column="2">
-          <TextBlock Style="{StaticResource Label}" Text="Metronom sesi" Margin="0,0,0,12"/>
-          <Slider x:Name="MetroVol" Style="{StaticResource Sld}" Maximum="100" SmallChange="1" LargeChange="10" ValueChanged="Vol_Changed" AutomationProperties.Name="Metronom sesi"/>
+          <TextBlock Style="{StaticResource Label}" Text="{g:T 'Ritim sesi'}" Margin="0,0,0,12"/>
+          <Slider x:Name="MetroVol" Style="{StaticResource Sld}" Maximum="100" SmallChange="1" LargeChange="10" ValueChanged="Vol_Changed" AutomationProperties.Name="{g:T 'Ritim sesi'}"/>
         </StackPanel>
       </Grid>
     </Border>
-    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0" Text="Pencereyi Discord'da paylaşıyorsan arkadaşların metronomu da duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç."/>
+    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0"/>
   </StackPanel>
 </UserControl>

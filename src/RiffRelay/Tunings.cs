@@ -2,7 +2,7 @@ namespace RiffRelay;
 
 public sealed record Tuning(string Name, (string Note, int Oct)[] Strings)
 {
-    public override string ToString() => Name;
+    public override string ToString() => L.T(Name);
 
     /// <summary>Kalın telden inceye.</summary>
     public static readonly Tuning[] All =
