@@ -29,8 +29,6 @@ New versions download by themselves and install when you close the app.
 - Waits if the USB cable comes out and carries on when it's back
 - English and Turkish
 
-> RiffRelay is an independent project and is not affiliated with Sonicake.
-
 ## Development
 
 ```powershell
@@ -39,3 +37,10 @@ dotnet test tests/RiffRelay.Tests
 ```
 
 Pushing a tag like `v1.2.3` builds and publishes a new release with GitHub Actions. Release notes come from `RELEASE_NOTES.md`.
+
+## Legal
+
+- **License.** RiffRelay is under the [MIT License](LICENSE). It comes without any warranty. The open-source packages in it are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Trademarks.** RiffRelay is an independent, unofficial project. It is not affiliated with or endorsed by Sonicake or Discord. Their names are trademarks of their owners and are used only to say what the app works with.
+- **Privacy.** No analytics, ads or tracking. Your sound is processed on your PC, and RiffRelay doesn't send it anywhere; what you share on Discord goes through Discord. The installed app asks GitHub for new versions, and GitHub sees your IP address like any website. Settings and a small log stay in `%APPDATA%\RiffRelay`, recordings in your Music folder.
+- **Songs and recordings.** Make sure you have the right to use and share the music you play along with.

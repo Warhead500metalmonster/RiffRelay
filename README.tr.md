@@ -29,8 +29,6 @@ Sonraki sürümler kendiliğinden iner ve uygulamayı kapatınca kurulur.
 - USB çıkınca bekler, geri takılınca devam eder
 - Türkçe ve İngilizce
 
-> RiffRelay bağımsız bir projedir; Sonicake ile resmî bir bağı yoktur.
-
 ## Geliştirme
 
 ```powershell
@@ -39,3 +37,10 @@ dotnet test tests/RiffRelay.Tests
 ```
 
 `v1.2.3` biçiminde bir etiket göndermek GitHub Actions'ta yeni sürümü derleyip yayınlar. Sürüm notları `RELEASE_NOTES.md` dosyasından alınır.
+
+## Yasal
+
+- **Lisans.** RiffRelay [MIT Lisansı](LICENSE) ile sunulur. Hiçbir garanti verilmez. İçindeki açık kaynak paketler [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) dosyasında yazar.
+- **Markalar.** RiffRelay bağımsız ve resmi olmayan bir projedir. Sonicake ya da Discord ile bağlantısı yoktur, onlar tarafından desteklenmez. Adları sahiplerinin markasıdır ve yalnızca uygulamanın neyle çalıştığını anlatmak için geçer.
+- **Gizlilik.** Analiz, reklam ve takip yoktur. Sesin bilgisayarında işlenir, RiffRelay onu bir yere göndermez; Discord'da paylaştığın ses Discord üzerinden gider. Kurulu uygulama yeni sürümü GitHub'a sorar, GitHub da her site gibi IP adresini görür. Ayarlar ve küçük bir günlük `%APPDATA%\RiffRelay` klasöründe, kayıtlar Müzik klasöründe durur.
+- **Şarkılar ve kayıtlar.** Birlikte çaldığın müziği kullanma ve paylaşma hakkının olduğundan emin ol.

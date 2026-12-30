@@ -20,6 +20,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="app.ico" />
+    <!-- Lisanslar programla birlikte dağıtılmalı. -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="NAudio" Version="3.4.0" />
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
