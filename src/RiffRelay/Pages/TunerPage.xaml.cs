@@ -26,7 +26,7 @@ public partial class TunerPage
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             sp.Children.Add(_names[i] = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
             sp.Children.Add(new TextBlock { Text = L.F("{0}. tel", 6 - i), Style = (Style)FindResource("Label"), FontSize = 12 });
-            _chips[i] = new Border { Child = sp, CornerRadius = new(6), Margin = new(4, 0, 4, 0), Padding = new(0, 8, 0, 9), BorderThickness = new(1.5), Background = (System.Windows.Media.Brush)FindResource("Card") };
+            _chips[i] = new Border { Child = sp, CornerRadius = new(6), Margin = new(4, 0, 4, 0), Padding = new(0, 6, 0, 8), BorderThickness = new(2), BorderBrush = System.Windows.Media.Brushes.Transparent, Background = Draw.Raised };
             Strings.Children.Add(_chips[i]);
         }
     }
@@ -87,10 +87,10 @@ public partial class TunerPage
         NoteText.Foreground = !live ? Draw.Dim : ok ? Draw.Green : Draw.Fg;
         Scale.Show(n.Cents, live);
         AdviceText.Text = ok ? L.T("Akort tamam") : n.Cents < 0 ? L.T("Pes: teli biraz sık") : L.T("Tiz: teli biraz gevşet");
-        AdviceText.Foreground = ok ? Draw.Green : Draw.Amber;
-        HzText.Text = $"{f:F1} Hz   {(n.Cents < 0 ? "−" : "+")}{Math.Abs(n.Cents):F0} cent";
+        AdviceText.Foreground = ok ? Draw.Green : Draw.Warn;
+        HzText.Text = $"{f:F1} Hz   {(Math.Abs(n.Cents) < 0.5 ? "" : n.Cents < 0 ? "−" : "+")}{Math.Abs(n.Cents):F0} cent";
         int near = Enumerable.Range(0, 6).FirstOrDefault(i => Std[i].Note == n.Name && Std[i].Oct == n.Octave, -1);
-        for (int i = 0; i < 6; i++) _chips[i].BorderBrush = i == near ? (ok ? Draw.Green : Draw.Amber) : System.Windows.Media.Brushes.Transparent;
+        for (int i = 0; i < 6; i++) _chips[i].BorderBrush = i == near ? (ok ? Draw.Green : Draw.Warn) : System.Windows.Media.Brushes.Transparent;
     }
 
     void Clear(string advice)

@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Automation;
-using System.Windows.Media;
 
 namespace RiffRelay.Controls;
 
@@ -18,7 +17,9 @@ public partial class ChannelStrip
         get => TitleText.Text;
         set { TitleText.Text = value; AutomationProperties.SetName(Fader, L.F("{0} seviyesi", value)); AutomationProperties.SetName(MuteToggle, L.F("{0} kanalını sessize al", value)); }
     }
-    public double Maximum { get => Fader.Maximum; set => Fader.Maximum = value; }
+    /// <summary>Kanalda ne olduğu: tempo, şarkı adı, döngü durumu.</summary>
+    public string Detail { set => DetailText.Text = value; }
+    public double Maximum { get => Fader.Maximum; set => Fader.Maximum = Scale.Maximum = value; }
 
     /// <summary>Olay üretmeden gösterir (başka sayfadan değiştiğinde).</summary>
     public void Show(double volume, bool muted)
@@ -27,8 +28,7 @@ public partial class ChannelStrip
         _muted = muted;
         ValueText.Text = L.Pct(Fader.Value);
         ValueText.Foreground = muted ? Draw.Dim : Draw.Fg;
-        MuteToggle.Background = muted ? Draw.Amber : Draw.Raised;
-        MuteToggle.Foreground = (Brush)FindResource(muted ? "Ink" : "Fg");
+        MuteToggle.Look(muted ? "Muted" : "Btn");
         Level.Dimmed = muted;
     }
 

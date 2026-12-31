@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows;
-using System.Windows.Media;
 using NAudio.Wave;
 using RiffRelay.Audio;
 
@@ -8,7 +7,7 @@ namespace RiffRelay.Pages;
 
 public partial class LooperPage
 {
-    static string Hint => L.T("Boşluk tuşuna bas ve çal, bitince tekrar bas: döngü dönmeye başlar. Bir daha basarsan üstüne kaydeder. Discord'da paylaşıyorsan arkadaşların da duyar.");
+    static string Hint => L.T("Boşluk tuşu ana düğmeyle aynı işi yapar: bas ve çal, bitince yine bas. Sonraki basışlar üstüne kat ekler.");
     public Looper Loop { get; } = new();
     public string Folder = "";
     LoopState? _shown;
@@ -56,6 +55,9 @@ public partial class LooperPage
         finally { _busy = false; }
     }
 
+    public bool Active => Loop.State is not (LoopState.Empty or LoopState.Stopped);
+    public string Status => Loop.State == LoopState.Empty ? L.T("Döngü yok") : LoopStatus.Text;
+
     public void Tick(bool running)
     {
         var st = Loop.State; int layers = Loop.Layers; bool undo = Loop.CanUndo, closing = Loop.Closing, off = Loop.OutOfSync;
@@ -66,13 +68,12 @@ public partial class LooperPage
             LoopMain.Content = st switch { LoopState.Empty => L.T("Döngü kaydet"), LoopState.Armed or LoopState.Waiting => L.T("Vazgeç"), LoopState.Recording => L.T("Döngüyü kapat"), LoopState.Overdub => L.T("Katı bitir"), _ => L.T("Üstüne kaydet") };
             LoopMain.Tag = st is LoopState.Armed or LoopState.Waiting ? "\uE711" : st is LoopState.Recording or LoopState.Overdub ? "\uE73E" : "\uEA3B";
             bool rec = st is LoopState.Recording or LoopState.Overdub;
-            LoopMain.Background = rec ? Draw.Red : Draw.Amber;
-            LoopMain.Foreground = (Brush)FindResource(rec ? "Fg" : "Ink");
+            LoopMain.Look(rec ? "Danger" : "Primary");
             LoopStop.Content = st == LoopState.Stopped ? L.T("Çal") : L.T("Durdur"); LoopStop.Tag = st == LoopState.Stopped ? "\uF5B0" : "\uEE95";
-            LoopStop.IsEnabled = has && running; LoopMain.IsEnabled = !closing; LoopUndo.IsEnabled = undo; LoopSave.IsEnabled = has; LoopClear.IsEnabled = st != LoopState.Empty;
+            LoopStop.IsEnabled = has && running; LoopMain.IsEnabled = running && !closing; LoopUndo.IsEnabled = undo; LoopSave.IsEnabled = has; LoopClear.IsEnabled = st != LoopState.Empty;
             LoopStatus.Text = st switch
             {
-                LoopState.Empty => L.T("Döngü yok"), LoopState.Armed => L.T("Ölçü başı bekleniyor"), LoopState.Waiting => L.T("Ölçü başında çalacak"),
+                LoopState.Empty => running ? L.T("Döngü yok") : L.T("Önce sol alttan Başlat'a bas."), LoopState.Armed => L.T("Ölçü başı bekleniyor"), LoopState.Waiting => L.T("Ölçü başında çalacak"),
                 LoopState.Recording => closing ? L.T("Ölçü tamamlanınca dönecek") : L.T("Kaydediliyor"), LoopState.Overdub => L.F("{0}. kat kaydediliyor", layers),
                 LoopState.Stopped => L.F("Durdu, {0} kat", layers), _ => off ? L.T("Ritmin hızı değişti, döngü uymuyor") : running ? L.F("Dönüyor, {0} kat", layers) : L.T("Başlat bekleniyor")
             };

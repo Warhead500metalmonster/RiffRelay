@@ -6,7 +6,6 @@ namespace RiffRelay.Pages;
 
 public partial class PracticePage
 {
-    static string DefaultInfo => L.T("Discord'da paylaşıyorsan arkadaşların şarkıyı da duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç.");
     Settings _set = new();
     PracticeTrack? _t;
     SideOutput? _out;
@@ -56,32 +55,32 @@ public partial class PracticePage
     async Task Open(string path, bool quiet)
     {
         if (_busy) return;
-        _busy = true; OpenBtn.IsEnabled = false;
+        _busy = true; OpenBtn.IsEnabled = OpenBig.IsEnabled = false;
         try
         {
-            if (!quiet) Info.Text = L.T("Şarkı açılıyor…");
+            if (!quiet) Info.Say(L.T("Şarkı açılıyor…"));
             var (t, peaks) = await Task.Run(() => { var x = PracticeTrack.Load(path); return (x, x.Overview(600)); });
             await CloseOutput();
             _t = t; _a = null; t.Trainer = _set.SpeedTrainer; Apply();
             TrackName.Text = Path.GetFileNameWithoutExtension(path);
             View.Set(peaks, t.Length);
+            EmptyBox.Visibility = Visibility.Collapsed; TrackBox.Visibility = OpenBtn.Visibility = Visibility.Visible;
             PlayBtn.IsEnabled = ABtn.IsEnabled = BBtn.IsEnabled = true;
-            Info.Text = DefaultInfo;
+            Info.Say(null);
             if (_set.LastTrack != path) { _set.LastTrack = path; Changed?.Invoke(); }
         }
         catch (Exception x)
         {
             Log.Write("Şarkı açılamadı: " + x.Message);
-            if (!quiet) Info.Text = x is NotSupportedException ? x.Message : L.T("Bu dosya açılamadı. MP3 ya da WAV dene.");
+            if (!quiet) Info.Say(x is NotSupportedException ? x.Message : L.T("Bu dosya açılamadı. MP3 ya da WAV dene."));
         }
-        finally { _busy = false; OpenBtn.IsEnabled = true; }
+        finally { _busy = false; OpenBtn.IsEnabled = OpenBig.IsEnabled = true; }
     }
 
     public void Relabel()
     {
-        PlayBtn.Content = L.T("Çal"); Info.Text = DefaultInfo; LoopText.Text = "";
+        PlayBtn.Content = L.T("Çal"); Info.Say(null); LoopText.Text = "";
         SpeedText.Text = L.Pct(SpeedSlider.Value); TrackVolText.Text = L.Pct(TrackVol.Value);
-        if (_t == null) TrackName.Text = L.T("Bir MP3 ya da WAV seç, veya dosyayı buraya sürükle");
         if (_t?.Region is { } r) LoopText.Text = L.F("{0} – {1} tekrarlanıyor", Time(r.A), Time(r.B));
     }
 
@@ -103,7 +102,7 @@ public partial class PracticePage
 
     async Task<bool> OpenOutput()
     {
-        if (OutputId() is not { } id) { Info.Text = L.T("Çıkış aygıtı bulunamadı. Kulaklığını tak."); return false; }
+        if (OutputId() is not { } id) { Info.Say(L.T("Çıkış aygıtı bulunamadı. Kulaklığını tak.")); return false; }
         _busy = true;
         try
         {
@@ -113,12 +112,12 @@ public partial class PracticePage
             {
                 if (_out != o) return;
                 t.Playing = false; await CloseOutput();
-                Info.Text = L.T("Çıkış aygıtının bağlantısı kesildiği için şarkı durdu.");
+                Info.Say(L.T("Çıkış aygıtının bağlantısı kesildiği için şarkı durdu."));
             });
-            _out = o; _outId = id; Info.Text = DefaultInfo;
+            _out = o; _outId = id; Info.Say(null);
             return true;
         }
-        catch (Exception x) { Log.Write("Şarkı çalınamadı: " + x.Message); Info.Text = L.T("Ses açılamadı. Çıkış aygıtını kontrol et."); return false; }
+        catch (Exception x) { Log.Write("Şarkı çalınamadı: " + x.Message); Info.Say(L.T("Ses açılamadı. Çıkış aygıtını kontrol et.")); return false; }
         finally { _busy = false; }
     }
 
@@ -157,8 +156,7 @@ public partial class PracticePage
         if ((string)PlayBtn.Content != content)
         {
             PlayBtn.Content = content;
-            PlayBtn.Background = play ? Draw.Amber : Draw.Raised;
-            PlayBtn.Foreground = (System.Windows.Media.Brush)FindResource(play ? "Ink" : "Fg");
+            PlayBtn.Tag = play ? "\uF8AE" : "\uF5B0"; PlayBtn.Look(play ? "Big" : "Primary");
         }
         // Hız çalışması hızı artırdıysa sürgü de göstersin.
         if (t.Trainer && Math.Abs(t.Speed * 100 - SpeedSlider.Value) > 0.6) SpeedSlider.Value = t.Speed * 100;

@@ -1,54 +1,62 @@
 <UserControl x:Class="RiffRelay.Pages.RecordingsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay">
   <DockPanel>
-    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" Height="38">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{g:T 'Klasörü aç'}" Click="Folder_Click"/>
-      <TextBlock Style="{StaticResource H1}" Margin="0" Text="{g:T 'Kayıtlar'}" VerticalAlignment="Center"/>
+    <DockPanel Style="{StaticResource Head}">
+      <Button x:Name="FolderBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{g:T 'Klasörü aç'}" Click="Folder_Click"/>
+      <TextBlock Style="{StaticResource H1}" Text="{g:T 'Kayıtlar'}"/>
     </DockPanel>
-    <Border DockPanel.Dock="Top" Style="{StaticResource CardBox}" Padding="16,11" Margin="0,0,0,12">
+    <Border DockPanel.Dock="Top" Style="{StaticResource CardBox}" Padding="20,12" Margin="0,0,0,12">
       <DockPanel>
-        <Border DockPanel.Dock="Right" Background="{StaticResource Bg}" CornerRadius="5" Padding="3" Width="280">
+        <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}" Width="290">
           <UniformGrid Rows="1">
             <RadioButton x:Name="SrcGuitar" GroupName="Src" Style="{StaticResource Seg}" Content="{g:T 'Yalnızca gitar'}" Checked="Src_Checked"/>
             <RadioButton x:Name="SrcAll" GroupName="Src" Style="{StaticResource Seg}" Content="{g:T 'Çalan her şey'}" Checked="Src_Checked"/>
           </UniformGrid>
         </Border>
-        <TextBlock x:Name="SrcText" Style="{StaticResource Label}" Margin="0,0,20,0"/>
-      </DockPanel>
-    </Border>
-    <Border x:Name="PlayerBox" DockPanel.Dock="Bottom" Style="{StaticResource CardBox}" Margin="0,10,0,0" Padding="14,12" Visibility="Collapsed">
-      <DockPanel>
-        <Button x:Name="StopBtn" Style="{StaticResource IconBtn}" Content="&#xEE95;" Click="Stop_Click" AutomationProperties.Name="{g:T 'Dinlemeyi durdur'}"/>
-        <TextBlock x:Name="PosText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource Dim}"/>
-        <StackPanel Margin="14,0,0,0">
-          <TextBlock x:Name="PlayName" TextTrimming="CharacterEllipsis"/>
-          <Slider x:Name="Seek" Style="{StaticResource Sld}" ValueChanged="Seek_Changed" AutomationProperties.Name="{g:T 'Kayıt konumu'}"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+          <TextBlock Text="{g:T 'Kaydedilecek ses'}"/>
+          <TextBlock x:Name="SrcText" Style="{StaticResource Label}" Margin="0,2,0,0"/>
         </StackPanel>
       </DockPanel>
     </Border>
-    <TextBlock x:Name="Msg" DockPanel.Dock="Bottom" Style="{StaticResource Label}" Margin="4,10,0,0" Visibility="Collapsed"/>
-    <Grid>
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0" Margin="0,0,-14,0">
-        <ItemsControl x:Name="List">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,14,6">
-                <DockPanel>
-                  <Button Style="{StaticResource IconBtn}" Content="&#xF5B0;" Click="Play_Click" ToolTip="{g:T 'Dinle'}" AutomationProperties.Name="{g:T 'Dinle'}"/>
-                  <Button DockPanel.Dock="Right" Style="{StaticResource IconBtn}" Background="Transparent" Foreground="{StaticResource Dim}" Content="&#xE74D;" Click="Delete_Click" ToolTip="{g:T 'Geri Dönüşüm Kutusu\'na taşı'}" AutomationProperties.Name="{g:T 'Sil'}"/>
-                  <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Background="Transparent" Foreground="{StaticResource Dim}" FontSize="13" Padding="10,7" Content="{g:T 'MP3 yap'}" Click="Mp3_Click" ToolTip="{g:T 'Arkadaşlarına göndermek için küçük MP3 dosyası oluştur'}"/>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Length}" VerticalAlignment="Center" Margin="12,0"/>
-                  <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                    <TextBox Text="{Binding Title, Mode=OneWay}" Style="{StaticResource Rename}" KeyDown="Name_KeyDown" LostKeyboardFocus="Name_Lost" ToolTip="{g:T 'Adını değiştirmek için tıkla, yaz, Enter\'a bas'}"/>
-                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="{Binding Detail}"/>
-                  </StackPanel>
-                </DockPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-      <TextBlock x:Name="Empty" Style="{StaticResource Label}" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" Text="{g:T 'Henüz kayıt yok.&#10;Başlat\'a, sonra Kaydet\'e bas; kaydın burada görünür.'}"/>
-    </Grid>
+    <Border x:Name="PlayerBox" DockPanel.Dock="Bottom" Style="{StaticResource CardBox}" Margin="0,12,0,0" Padding="16,12" Visibility="Collapsed">
+      <DockPanel>
+        <Button x:Name="StopBtn" Style="{StaticResource IconBtn}" Content="&#xEE95;" Click="Stop_Click" ToolTip="{g:T 'Dinlemeyi durdur'}" AutomationProperties.Name="{g:T 'Dinlemeyi durdur'}"/>
+        <TextBlock x:Name="PlayName" MaxWidth="260" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0"/>
+        <TextBlock x:Name="PosText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Foreground="{StaticResource Dim}"/>
+        <Slider x:Name="Seek" Style="{StaticResource Sld}" ValueChanged="Seek_Changed" AutomationProperties.Name="{g:T 'Kayıt konumu'}"/>
+      </DockPanel>
+    </Border>
+    <TextBlock x:Name="Msg" DockPanel.Dock="Bottom" Style="{StaticResource Label}" Foreground="{StaticResource Fg}" Margin="4,12,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+    <Border Style="{StaticResource CardBox}" Padding="0,4">
+      <Grid>
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl x:Name="List" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border x:Name="row" Background="Transparent" Padding="12,8" Margin="4,0" CornerRadius="6">
+                  <DockPanel>
+                    <Button Style="{StaticResource IconBtn}" Content="&#xF5B0;" Click="Play_Click" ToolTip="{g:T 'Dinle'}" AutomationProperties.Name="{g:T 'Dinle'}"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconBtn}" Background="Transparent" Foreground="{StaticResource Dim}" Content="&#xE74D;" Click="Delete_Click" ToolTip="{g:T 'Geri Dönüşüm Kutusu\'na taşı'}" AutomationProperties.Name="{g:T 'Sil'}"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Background="Transparent" Foreground="{StaticResource Dim}" FontSize="13" Padding="10,0" Content="{g:T 'MP3 yap'}" Click="Mp3_Click" ToolTip="{g:T 'Arkadaşlarına göndermek için küçük MP3 dosyası oluştur'}"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Length}" TextAlignment="Right" MinWidth="52" VerticalAlignment="Center" Margin="12,0,16,0"/>
+                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                      <TextBox Text="{Binding Title, Mode=OneWay}" Style="{StaticResource Rename}" KeyDown="Name_KeyDown" LostKeyboardFocus="Name_Lost" ToolTip="{g:T 'Adını değiştirmek için tıkla, yaz, Enter\'a bas'}" AutomationProperties.Name="{g:T 'Kaydın adı'}"/>
+                      <TextBlock Style="{StaticResource Label}" FontSize="12" Text="{Binding Detail}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <DataTemplate.Triggers><Trigger SourceName="row" Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="{StaticResource Edge}"/></Trigger></DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <StackPanel x:Name="Empty" VerticalAlignment="Center" Visibility="Collapsed">
+          <TextBlock Text="&#xE7C8;" FontFamily="{StaticResource Icons}" FontSize="36" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/>
+          <TextBlock Style="{StaticResource H2}" FontSize="16" HorizontalAlignment="Center" Margin="0,16,0,4" Text="{g:T 'Henüz kayıt yok'}"/>
+          <TextBlock Style="{StaticResource Label}" HorizontalAlignment="Center" Text="{g:T 'Başlat\'a, sonra Kaydet\'e bas.'}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
   </DockPanel>
 </UserControl>

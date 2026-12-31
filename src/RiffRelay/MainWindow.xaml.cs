@@ -31,10 +31,11 @@ public partial class MainWindow : Window
     DeviceSnapshot _snap = new([], [], null);
     bool _barMetro, _saveSoon, _want, _busy, _loading = true, _closing;
     volatile bool _dirty = true;
-    long _retryAt, _listenAt, _clipUntil;
+    long _retryAt, _listenAt, _clipUntil, _noteUntil, _dropAt;
+    Action? _warnDo;
     string? _fault;
     bool? _listen;
-    int _frame, _loggedDrops, _sweeps;
+    int _frame, _loggedDrops, _dropBase, _sweeps;
     long _sweepAt;
     double _maxPause, _sumPause;
 
@@ -164,7 +165,7 @@ public partial class MainWindow : Window
     {
         ShowTitles(); ShowMute(); SetHotKey(); ShowUpdate();
         if (!_upd.Installed) UpdText.Text = L.T("Bu kopya kurulu değil.");
-        if (_engine?.Recorder == null) RecText.Text = "";
+        Note(null);
         Tuner.Relabel(); Metro.Relabel(); Practice.Relabel(); LoopPage.Relabel(); Takes.Relabel();
         _dirty = true;
     }
@@ -204,7 +205,7 @@ public partial class MainWindow : Window
 
     void Update_Click(object s, RoutedEventArgs e)
     {
-        if (_engine?.Recorder != null) { RecText.Text = L.T("Önce kaydı bitir, sonra güncelle."); return; }
+        if (_engine?.Recorder != null) { Note(L.T("Önce kaydı bitir, sonra güncelle.")); return; }
         bool resume = _want;
         Shutdown();
         try { _upd.ApplyAndRestart(resume); }
@@ -392,52 +393,78 @@ public partial class MainWindow : Window
         if (_sweeps % 30 == 0) { Log.Write($"Temizlik: {_sweeps} kez, ortalama {_sumPause / 30:F2} ms, en uzun {_maxPause:F2} ms, toplam GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}"); _maxPause = _sumPause = 0; }
     }
 
-    static string Short(string s) => s.Length <= 24 ? s : s[..22].TrimEnd() + "…";
+    static string Short(string s) => s.Length <= 30 ? s : s[..28].TrimEnd() + "…";
 
     void ShowState(DeviceInfo? i, DeviceInfo? o)
     {
         bool run = _engine != null;
         StartBtn.Content = _want ? L.T("Durdur") : L.T("Başlat"); StartBtn.Tag = _want ? "\uEE95" : "\uF5B0";
-        StartBtn.Background = (Brush)FindResource(_want ? "Raised" : "Amber");
-        StartBtn.Foreground = (Brush)FindResource(_want ? "Fg" : "Ink");
+        StartBtn.Look(_want ? "Big" : "Primary");
+        bool rec = _engine?.Recorder != null;
+        int drops = _engine?.Dropouts ?? 0;
+        bool rough = Rough(drops) && run && !rec && _set.Mode != LatencyMode.Guvenli;
 
-        string? warn = null;
+        string? warn = null, act = null; _warnDo = OpenDevices;
         if (i == null)
             warn = (_set.InputId == null ? L.T("Pocket Master bulunamadı. USB kablosunu tak") : L.T("Seçtiğin giriş takılı değil. Geri tak")) +
                    (_want ? L.T("; ses kendiliğinden devam edecek.") : L.T(" ya da listeden başka bir giriş seç."));
         else if (o == null) warn = L.T("Çıkış aygıtı bulunamadı. Kulaklığı tak ya da listeden başka bir çıkış seç.");
         else if (_want && !run) warn = (_fault ?? L.T("Ses başlatılıyor.")) + L.T(" Tekrar deneniyor…");
-        else if (_listen == true) warn = L.T("“Bu aygıtı dinle” açık: ses çift gelir. Ayarlar sayfasındaki “Ses ayarını aç” düğmesine bas, bu girişe çift tıkla, Dinle sekmesinde kutunun işaretini kaldır.");
+        else if (_listen == true) { warn = L.T("“Bu aygıtı dinle” açık, ses çift geliyor. Açılan pencerede bu girişe çift tıkla, Dinle sekmesindeki işareti kaldır."); act = L.T("Ses ayarını aç"); _warnDo = OpenSound; }
         else if (new DeviceInfo("", o.Name).IsPocketMaster) warn = L.T("Çıkış olarak Pocket Master seçili. Kulaklığın bilgisayara takılıysa listeden onu seç.");
-        if (warn != null) WarnText.Text = warn;
+        else if (rough) { warn = L.T("Ses takılıyor. Gecikmeyi biraz artırmak düzeltir."); act = L.T("Düzelt"); _warnDo = SaferMode; }
+        if (warn != null) { WarnText.Text = warn; WarnBtn.Content = act ?? L.T("Aygıt seç"); WarnBtn.Visibility = _warnDo == OpenDevices && NavSet.IsChecked == true ? Visibility.Collapsed : Visibility.Visible; }
         WarnBox.Visibility = warn == null ? Visibility.Collapsed : Visibility.Visible;
 
         StatusText.Text = run ? (_set.Muted ? L.T("Susturuldu") : _set.GuitarMuted ? L.T("Gitar sessiz") : TunerMuting ? L.T("Akort için sessiz") : L.T("Çalışıyor")) : _want ? L.T("Aygıt bekleniyor…") : L.T("Durduruldu");
-        StatusDot.Fill = (Brush)FindResource(run && CurrentGain > 0 ? "Green" : run || _want ? "Amber" : "Dim");
+        StatusDot.Fill = (Brush)FindResource(run && CurrentGain > 0 ? "Green" : run || _want ? "Warn" : "Dim");
 
-        PathText.Text = i == null || o == null ? "" : $"{Short(i.DeviceName)}  →  {Short(o.DeviceName)}";
+        PathText.Text = i == null || o == null ? L.T("Aygıt seç") : $"{Short(i.DeviceName)}  →  {Short(o.DeviceName)}";
         TopLat.Text = run ? $"{_engine!.EstimatedLatencyMs:F0} ms" : "";
-        LatText.Text = run ? $"{_engine!.EstimatedLatencyMs:F0} ms" : "–";
-        int drops = _engine?.Dropouts ?? 0;
+        LatText.Text = run ? $"{_engine!.EstimatedLatencyMs:F0} ms" : "";
         if (drops > _loggedDrops && _engine is { } q)
             Log.Write($"Kesinti: tampon {q.Bridge!.Underruns}, atlama {q.Bridge.Resyncs}, geç {q.LateWakes}; {q.InRate}/{q.InPeriod} -> {q.OutRate}/{q.OutPeriod}; GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}, en uzun duraklama {GC.GetGCMemoryInfo().PauseDurations[0].TotalMilliseconds:F1} ms");
         _loggedDrops = drops;
         if (run) SweepMemory();
-        DropText.Text = drops == 0 ? run ? L.T("tahmini gecikme. Ses takılırsa Normal'i seç.") : L.T("Tahmini gecikme başlatınca görünür.")
-            : L.F("tahmini gecikme. {0} kısa kesinti oldu, artıyorsa sonraki ayarı seç.", drops);
+        DropText.Text = drops == 0 ? L.T("Ses takılırsa Normal'i ya da Güvenli'yi seç.") : L.F("{0} kısa kesinti oldu. Artıyorsa sonraki ayarı seç.", drops);
 
-        bool rec = _engine?.Recorder != null;
         RecBtn.IsEnabled = run;
         RecBtn.Content = rec ? L.T("Kaydı bitir") : L.T("Kaydet"); RecBtn.Tag = rec ? "\uEE95" : "\uEA3B";
-        BarBpm.Text = $"{_set.Bpm:F0}";
+        BarBpm.Text = $"{_set.Bpm:F0} BPM"; BarPattern.Text = Metro.PatternName;
         BarTrack.Content = Practice.Playing ? "\uF8AE" : "\uF5B0";
-        BarTrackName.Text = Practice.HasTrack ? Practice.Title : L.T("Şarkı seçilmedi"); BarTrackTime.Text = Practice.HasTrack ? Practice.Clock : L.T("Eşlik sayfasından seç");
-        RecBtn.Background = rec ? (Brush)FindResource("Red") : (Brush)FindResource("Raised");
+        BarTrackName.Text = Practice.HasTrack ? Practice.Title : L.T("Şarkı seçilmedi"); BarTrackTime.Text = Practice.HasTrack ? Practice.Clock : L.T("Seçmek için bas");
+        RecBtn.Look(rec ? "Danger" : "Record");
         RecTime.Visibility = rec ? Visibility.Visible : Visibility.Collapsed;
         RecTime.Text = rec ? _engine!.Recorder!.Duration.ToString(@"hh\:mm\:ss") : "";
+        ChGuitar.Detail = i?.DeviceName ?? L.T("Takılı değil"); ChLoop.Detail = LoopPage.Status; ChMetro.Detail = $"{BarBpm.Text}, {BarPattern.Text}"; ChTrack.Detail = BarTrackName.Text;
+        Ui.SetLive(NavMetro, Metro.Running); Ui.SetLive(NavPractice, Practice.Playing); Ui.SetLive(NavLoop, run && LoopPage.Active);
+        if (NoteBox.Visibility == Visibility.Visible && Environment.TickCount64 > _noteUntil) Note(null);
         // Kayıt sırasında aygıt/gecikme değişirse kayıt bölünür.
         InputBox.IsEnabled = OutputBox.IsEnabled = ModeLow.IsEnabled = ModeNormal.IsEnabled = ModeSafe.IsEnabled = !rec;
     }
+
+    // Son yarım dakikada en az üç kesinti: ses gerçekten takılıyor.
+    bool Rough(int drops)
+    {
+        long now = Environment.TickCount64;
+        if (drops < _loggedDrops) _dropBase = 0;
+        if (drops > _loggedDrops) { if (now - _dropAt > 30000) _dropBase = _loggedDrops; _dropAt = now; }
+        return drops - _dropBase >= 3 && now - _dropAt < 30000;
+    }
+
+    void OpenDevices() { NavSet.IsChecked = true; PageSet.ScrollToTop(); }
+    void OpenSound() => Sound_Click(this, new RoutedEventArgs());
+    void SaferMode() => (_set.Mode == LatencyMode.Dusuk ? ModeNormal : ModeSafe).IsChecked = true;
+    void Warn_Click(object s, RoutedEventArgs e) => _warnDo?.Invoke();
+    void Device_Click(object s, RoutedEventArgs e) => OpenDevices();
+
+    void Note(string? text, bool takes = false)
+    {
+        RecText.Text = text ?? ""; NoteBtn.Visibility = takes ? Visibility.Visible : Visibility.Collapsed;
+        NoteBox.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
+        _noteUntil = Environment.TickCount64 + 8000;
+    }
+    void Note_Click(object s, RoutedEventArgs e) { Note(null); NavTakes.IsChecked = true; }
 
     // ---- Düğmeler ----
 
@@ -468,8 +495,7 @@ public partial class MainWindow : Window
         Metro.SetMuted(_set.Muted || _set.MetroMuted); Takes.SetMuted(_set.Muted); Practice.SetMuted(_set.Muted || _set.TrackMuted);
         ShowMixer();
         MuteBtn.Content = _set.Muted ? L.T("Sesi aç") : L.T("Sustur"); MuteBtn.Tag = _set.Muted ? "\uE74F" : "\uE767";
-        MuteBtn.Background = _set.Muted ? (Brush)FindResource("Amber") : (Brush)FindResource("Raised");
-        MuteBtn.Foreground = _set.Muted ? (Brush)FindResource("Ink") : (Brush)FindResource("Fg");
+        MuteBtn.Look(_set.Muted ? "BigMuted" : "Big");
     }
 
     void ShowMixer()
@@ -505,8 +531,8 @@ public partial class MainWindow : Window
         else
         {
             var path = Path.Combine(MusicFolder, L.F("{0} {1:yyyy-MM-dd HH-mm-ss}.wav", _set.RecordAll ? L.T("Karışım") : L.T("Gitar"), DateTime.Now));
-            try { await Task.Run(() => en.StartRecording(path, _set.RecordAll)); RecText.Text = "Kaydediliyor: " + Path.GetFileName(path); }
-            catch (Exception x) { RecText.Text = L.T("Kayıt başlatılamadı: ") + x.Message; }
+            try { await Task.Run(() => en.StartRecording(path, _set.RecordAll)); Note(null); }
+            catch (Exception x) { Note(L.T("Kayıt başlatılamadı: ") + x.Message); }
         }
         await Update();
     }
@@ -519,9 +545,10 @@ public partial class MainWindow : Window
 
     void RecordingDone(WavRecorder r, bool early)
     {
-        RecText.Text =
+        // Kayıtlar sayfasındayken yeni kayıt zaten listede görünür.
+        if (r.Error != null || early || NavTakes.IsChecked != true) Note(
         r.Error != null ? L.F("{0} Kaydedilen kısım: {1}", r.Error, Path.GetFileName(r.Path))
-        : (early ? L.T("Bağlantı kesildiği için kayıt burada bitti. ") : L.T("Kaydedildi: ")) + $"{Path.GetFileName(r.Path)} ({r.Duration:mm\\:ss})";
+        : (early ? L.T("Bağlantı kesildiği için kayıt burada bitti. ") : L.T("Kaydedildi: ")) + $"{Path.GetFileName(r.Path)} ({r.Duration:mm\\:ss})", true);
         if (NavTakes.IsChecked == true) Takes.Refresh();
     }
 
@@ -535,17 +562,16 @@ public partial class MainWindow : Window
         var (pg, pl) = LoopPage.Loop.TakePeaks();
         float mt = Metro.TakePeak(), tr = Practice.TakePeak();
         if (PagePlay.IsVisible) { Meter.Push(l, r); ChGuitar.Push(pg); ChLoop.Push(pl); ChMetro.Push(mt); ChTrack.Push(tr); }
-        Wave.Push(Math.Max(l, r));
         if (PageTuner.IsVisible && ++_frame % 2 == 0) Tuner.Tick(_engine);
         Metro.Tick(); Takes.Tick(); Practice.Tick(); LoopPage.Tick(_engine != null);
         if (_barMetro != Metro.Running)
         {
             _barMetro = Metro.Running;
-            BarMetro.Background = _barMetro ? Draw.Amber : Draw.Raised; BarMetro.Foreground = (Brush)FindResource(_barMetro ? "Ink" : "Fg");
+            BarMetro.Foreground = _barMetro ? Draw.Amber : Draw.Fg;
         }
         long now = Environment.TickCount64;
-        if (l >= 0.99f || r >= 0.99f) Clip(L.T("SES PATLIYOR! Pocket Master'ı kıs"));
-        else if (o > 1f) Clip(L.T("SES PATLIYOR! Mikserden sesi kıs"));
+        if (l >= 0.99f || r >= 0.99f) Clip(L.T("Ses patlıyor: Pocket Master'ı kıs"));
+        else if (o > 1f) Clip(L.T("Ses patlıyor: mikserden kıs"));
         if (now > _clipUntil && ClipBox.Visibility == Visibility.Visible) ClipBox.Visibility = Visibility.Hidden;
 
         void Clip(string t) { ClipText.Text = t; ClipBox.Visibility = Visibility.Visible; _clipUntil = now + 2000; }

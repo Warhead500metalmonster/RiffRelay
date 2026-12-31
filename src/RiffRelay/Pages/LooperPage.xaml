@@ -1,28 +1,38 @@
 <UserControl x:Class="RiffRelay.Pages.LooperPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay">
-  <StackPanel>
-    <TextBlock Style="{StaticResource H1}" Text="Looper"/>
-    <Border Style="{StaticResource CardBox}" Padding="24,20,24,22" Margin="0,0,0,12">
-      <StackPanel>
-        <Grid Width="210" Height="210" HorizontalAlignment="Center">
+  <DockPanel>
+    <DockPanel Style="{StaticResource Head}">
+      <TextBlock Style="{StaticResource H1}" Text="Looper"/>
+    </DockPanel>
+    <Border Style="{StaticResource CardBox}" Padding="24,20">
+      <Grid MaxWidth="860">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions>
+        <Grid MinHeight="240" MaxHeight="420">
           <g:LoopRing x:Name="Ring"/>
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="LoopTime" Text="0,0" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="46" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-            <TextBlock x:Name="LoopStatus" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+          <StackPanel VerticalAlignment="Center" MaxWidth="190">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <TextBlock x:Name="LoopTime" Text="0,0" FontFamily="{StaticResource Display}" FontSize="56" FontWeight="SemiBold" LineHeight="64" LineStackingStrategy="BlockLineHeight"/>
+              <TextBlock Style="{StaticResource Label}" Text="{g:T 'sn'}" VerticalAlignment="Bottom" Margin="6,0,0,11"/>
+            </StackPanel>
+            <TextBlock x:Name="LoopStatus" Style="{StaticResource Label}" FontSize="14" TextAlignment="Center" HorizontalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
           </StackPanel>
         </Grid>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
-          <Button x:Name="LoopMain" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="210" Height="50" FontSize="16" FontWeight="SemiBold" Click="Main_Click" ToolTip="{g:T 'Boşluk tuşu'}"/>
-          <Button x:Name="LoopStop" g:Ui.Icon="True" Style="{StaticResource Btn}" Width="120" Height="50" Margin="8,0,0,0" Click="Stop_Click"/>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+          <Button x:Name="LoopMain" g:Ui.Icon="True" Style="{StaticResource Primary}" Height="56" FontSize="16" Click="Main_Click"/>
+          <Button x:Name="LoopStop" g:Ui.Icon="True" Style="{StaticResource Big}" FontWeight="Normal" Margin="0,8,0,0" Click="Stop_Click"/>
+          <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button x:Name="LoopUndo" Style="{StaticResource Btn}" Padding="6,0" Content="{g:T 'Son katı geri al'}" Click="Undo_Click"/>
+            <Button x:Name="LoopClear" Grid.Column="2" Style="{StaticResource Btn}" Padding="6,0" Content="{g:T 'Döngüyü sil'}" Click="Clear_Click"/>
+          </Grid>
+          <Button x:Name="LoopSave" Style="{StaticResource Btn}" Margin="0,8,0,0" Content="{g:T 'Kayıtlara ekle'}" Click="Save_Click"/>
+          <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
+          <CheckBox x:Name="SyncSwitch" Style="{StaticResource Switch}" Checked="Sync_Changed" Unchecked="Sync_Changed" AutomationProperties.Name="{g:T 'Döngüyü ritme oturt'}">
+            <StackPanel><TextBlock Text="{g:T 'Döngüyü ritme oturt'}"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Ritim çalarken ölçü başında başlar ve biter.'}"/></StackPanel>
+          </CheckBox>
+          <TextBlock x:Name="LoopInfo" Style="{StaticResource Label}" MinHeight="36" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
-          <Button x:Name="LoopUndo" Style="{StaticResource Btn}" Content="{g:T 'Son katı geri al'}" Click="Undo_Click"/>
-          <Button x:Name="LoopSave" Style="{StaticResource Btn}" Content="{g:T 'Kayıtlara ekle'}" Margin="8,0,0,0" Click="Save_Click"/>
-          <Button x:Name="LoopClear" Style="{StaticResource Btn}" Content="{g:T 'Döngüyü sil'}" Margin="8,0,0,0" Click="Clear_Click"/>
-        </StackPanel>
-      </StackPanel>
+      </Grid>
     </Border>
-    <CheckBox x:Name="SyncSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="4,0,0,12" Content="{g:T 'Ritim çalıyorsa döngüyü ölçüye oturt'}" Checked="Sync_Changed" Unchecked="Sync_Changed"/>
-    <TextBlock x:Name="LoopInfo" Style="{StaticResource Label}" Margin="4,0,0,0"/>
-  </StackPanel>
+  </DockPanel>
 </UserControl>

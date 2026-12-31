@@ -1,13 +1,18 @@
 <UserControl x:Class="RiffRelay.Controls.ChannelStrip" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay">
   <DockPanel>
-    <TextBlock x:Name="TitleText" DockPanel.Dock="Top" HorizontalAlignment="Center" FontSize="13" Margin="0,0,0,12"/>
-    <Button x:Name="MuteToggle" DockPanel.Dock="Bottom" Style="{StaticResource Btn}" Width="58" Height="28" Padding="0" FontSize="12" Content="{g:T 'Sessiz'}" Click="Mute_Click"/>
-    <TextBlock x:Name="ValueText" DockPanel.Dock="Bottom" HorizontalAlignment="Center" FontSize="13" Margin="0,8,0,10"/>
-    <Grid HorizontalAlignment="Center">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Slider x:Name="Fader" Style="{StaticResource Fader}" ValueChanged="Fader_Changed"/>
-      <g:StripMeter x:Name="Level" Grid.Column="1" Width="30" Margin="6,7,0,7"/>
+    <DockPanel DockPanel.Dock="Top">
+      <TextBlock x:Name="ValueText" DockPanel.Dock="Right" Style="{StaticResource H2}"/>
+      <TextBlock x:Name="TitleText" Style="{StaticResource H2}"/>
+    </DockPanel>
+    <TextBlock x:Name="DetailText" DockPanel.Dock="Top" Style="{StaticResource Label}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Height="18" Margin="0,2,0,12"/>
+    <Button x:Name="MuteToggle" DockPanel.Dock="Bottom" Style="{StaticResource Btn}" Margin="0,12,0,0" Content="{g:T 'Sessiz'}" Click="Mute_Click"/>
+    <Grid HorizontalAlignment="Center" MinHeight="110">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="52"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+      <!-- Cetveller fader kolunun ortasına göre: üstten alttan yarım kol boşluk. -->
+      <g:FaderScale x:Name="Scale" Margin="0,12"/>
+      <Slider x:Name="Fader" Grid.Column="1" Style="{StaticResource Fader}" ValueChanged="Fader_Changed"/>
+      <g:StripMeter x:Name="Level" Grid.Column="2" Margin="4,12,0,12"/>
     </Grid>
   </DockPanel>
 </UserControl>

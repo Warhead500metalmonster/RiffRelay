@@ -167,7 +167,7 @@ public partial class RecordingsPage
             FileSystem.DeleteFile(t.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
             Say(L.F("“{0}” Geri Dönüşüm Kutusu'na taşındı.", t.Title));
         }
-        catch (Exception x) { Say("Silinemedi: " + x.Message); }
+        catch (Exception x) { Say(L.T("Silinemedi: ") + x.Message); }
         Refresh();
     }
 

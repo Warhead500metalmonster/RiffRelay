@@ -1,43 +1,52 @@
 <UserControl x:Class="RiffRelay.Pages.PracticePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:RiffRelay" AllowDrop="True" Drop="Page_Drop" Background="Transparent">
-  <StackPanel>
-    <DockPanel Margin="0,0,0,12" Height="38">
-      <Button x:Name="OpenBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{g:T 'Şarkı seç'}" Click="Open_Click"/>
-      <TextBlock Style="{StaticResource H1}" Margin="0" Text="{g:T 'Şarkıya eşlik et'}" VerticalAlignment="Center"/>
+  <DockPanel>
+    <DockPanel Style="{StaticResource Head}">
+      <Button x:Name="OpenBtn" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource Btn}" Content="{g:T 'Başka şarkı seç'}" Click="Open_Click"/>
+      <TextBlock Style="{StaticResource H1}" Text="{g:T 'Eşlik'}"/>
     </DockPanel>
-    <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
-      <StackPanel>
-        <DockPanel Margin="0,0,0,10">
-          <TextBlock x:Name="TimeText" DockPanel.Dock="Right" Foreground="{StaticResource Dim}" Margin="16,0,0,0"/>
-          <TextBlock x:Name="TrackName" TextTrimming="CharacterEllipsis"/>
-        </DockPanel>
-        <g:TrackView x:Name="View" Height="110"/>
-        <DockPanel Margin="0,14,0,0">
-          <Button x:Name="PlayBtn" Style="{StaticResource Btn}" Width="130" Height="44" FontWeight="SemiBold" Click="Play_Click" IsEnabled="False"/>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <Button x:Name="ABtn" Style="{StaticResource Btn}" Height="38" Content="{g:T 'A: baş'}" Click="A_Click" IsEnabled="False" ToolTip="{g:T 'Tekrarın başlangıcını şu ana koy'}"/>
-            <Button x:Name="BBtn" Style="{StaticResource Btn}" Height="38" Margin="6,0,0,0" Content="{g:T 'B: son'}" Click="B_Click" IsEnabled="False" ToolTip="{g:T 'Tekrarın bitişini şu ana koy'}"/>
-            <Button x:Name="ClearBtn" Style="{StaticResource Btn}" Height="38" Margin="6,0,0,0" Content="{g:T 'Tekrarı kaldır'}" Click="Clear_Click" IsEnabled="False"/>
-          </StackPanel>
-          <TextBlock x:Name="LoopText" Style="{StaticResource Label}" Margin="16,0"/>
-        </DockPanel>
-      </StackPanel>
-    </Border>
-    <Border Style="{StaticResource CardBox}">
-      <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <StackPanel>
-          <DockPanel Margin="0,0,0,8"><TextBlock x:Name="SpeedText" DockPanel.Dock="Right" /><TextBlock Style="{StaticResource Label}" Text="{g:T 'Hız (ton değişmez)'}"/></DockPanel>
-          <Slider x:Name="SpeedSlider" Style="{StaticResource Sld}" Minimum="40" Maximum="120" Value="100" SmallChange="1" LargeChange="5" ValueChanged="Speed_Changed" AutomationProperties.Name="{g:T 'Şarkı hızı'}"/>
+    <TextBlock x:Name="Info" DockPanel.Dock="Bottom" Style="{StaticResource Label}" Foreground="{StaticResource Warn}" Margin="4,12,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+    <Grid>
+      <Border x:Name="EmptyBox" Style="{StaticResource CardBox}">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+          <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource Icons}" FontSize="36" Foreground="{StaticResource Dim}" HorizontalAlignment="Center"/>
+          <TextBlock Style="{StaticResource H2}" FontSize="16" HorizontalAlignment="Center" Margin="0,16,0,4" Text="{g:T 'Üstüne çalacağın şarkıyı seç'}"/>
+          <TextBlock Style="{StaticResource Label}" HorizontalAlignment="Center" Text="{g:T 'MP3, WAV ya da başka bir ses dosyasını buraya sürükleyebilirsin.'}"/>
+          <Button x:Name="OpenBig" Style="{StaticResource Primary}" HorizontalAlignment="Center" MinWidth="156" Margin="0,20,0,0" Content="{g:T 'Şarkı seç'}" Click="Open_Click"/>
         </StackPanel>
-        <StackPanel Grid.Column="2">
-          <DockPanel Margin="0,0,0,8"><TextBlock x:Name="TrackVolText" DockPanel.Dock="Right"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Şarkı sesi'}"/></DockPanel>
-          <Slider x:Name="TrackVol" Style="{StaticResource Sld}" Maximum="100" SmallChange="1" LargeChange="10" ValueChanged="Vol_Changed" AutomationProperties.Name="{g:T 'Şarkı sesi'}"/>
-        </StackPanel>
-      </Grid>
-    </Border>
-    <CheckBox x:Name="LoopSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="4,14,0,0" Content="{g:T 'Şarkı bitince baştan başlasın'}" Checked="Loop_Changed" Unchecked="Loop_Changed"/>
-    <CheckBox x:Name="TrainSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="4,10,0,0" Content="{g:T 'Hız çalışması: her 2 tekrarda %5 hızlan'}" Checked="Train_Changed" Unchecked="Train_Changed" ToolTip="{g:T 'Hızı düşür, A-B ile zor yeri seç; çaldıkça normal hıza yaklaşır'}"/>
-    <TextBlock x:Name="Info" Style="{StaticResource Label}" Margin="4,12,0,0"/>
-  </StackPanel>
+      </Border>
+      <DockPanel x:Name="TrackBox" Visibility="Collapsed">
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource CardBox}" Margin="0,12,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="SpeedText" DockPanel.Dock="Right"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Hız (ton değişmez)'}"/></DockPanel>
+            <Slider Grid.Row="1" x:Name="SpeedSlider" Style="{StaticResource Sld}" Minimum="40" Maximum="120" Value="100" SmallChange="1" LargeChange="5" ValueChanged="Speed_Changed" AutomationProperties.Name="{g:T 'Şarkı hızı'}"/>
+            <CheckBox Grid.Row="2" x:Name="TrainSwitch" Style="{StaticResource Switch}" Margin="0,12,0,0" Content="{g:T 'Her 2 tekrarda %5 hızlan'}" Checked="Train_Changed" Unchecked="Train_Changed" ToolTip="{g:T 'Hızı düşür, A-B ile zor yeri seç; çaldıkça normal hıza yaklaşır'}"/>
+            <DockPanel Grid.Column="2" Margin="0,0,0,4"><TextBlock x:Name="TrackVolText" DockPanel.Dock="Right"/><TextBlock Style="{StaticResource Label}" Text="{g:T 'Şarkı sesi'}"/></DockPanel>
+            <Slider Grid.Row="1" Grid.Column="2" x:Name="TrackVol" Style="{StaticResource Sld}" Maximum="100" SmallChange="1" LargeChange="10" ValueChanged="Vol_Changed" AutomationProperties.Name="{g:T 'Şarkı sesi'}"/>
+            <CheckBox Grid.Row="2" Grid.Column="2" x:Name="LoopSwitch" Style="{StaticResource Switch}" Margin="0,12,0,0" Content="{g:T 'Bitince baştan başla'}" Checked="Loop_Changed" Unchecked="Loop_Changed"/>
+          </Grid>
+        </Border>
+        <Border Style="{StaticResource CardBox}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <TextBlock x:Name="TimeText" DockPanel.Dock="Right" Foreground="{StaticResource Dim}" Margin="16,0,0,0"/>
+              <TextBlock x:Name="TrackName" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+              <Button x:Name="PlayBtn" g:Ui.Icon="True" Tag="&#xF5B0;" Style="{StaticResource Primary}" MinWidth="132" Click="Play_Click" IsEnabled="False"/>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="ABtn" Style="{StaticResource Btn}" Content="{g:T 'A: baş'}" Click="A_Click" IsEnabled="False" ToolTip="{g:T 'Tekrarın başlangıcını şu ana koy'}"/>
+                <Button x:Name="BBtn" Style="{StaticResource Btn}" Margin="8,0,0,0" Content="{g:T 'B: son'}" Click="B_Click" IsEnabled="False" ToolTip="{g:T 'Tekrarın bitişini şu ana koy'}"/>
+                <Button x:Name="ClearBtn" Style="{StaticResource Btn}" Margin="8,0,0,0" Content="{g:T 'Tekrarı kaldır'}" Click="Clear_Click" IsEnabled="False"/>
+              </StackPanel>
+              <TextBlock x:Name="LoopText" Style="{StaticResource Label}" TextAlignment="Right" Margin="16,0"/>
+            </DockPanel>
+            <g:TrackView x:Name="View" MinHeight="110" MaxHeight="320"/>
+          </DockPanel>
+        </Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
 </UserControl>

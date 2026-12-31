@@ -1,13 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Shapes;
 using RiffRelay.Audio;
 
 namespace RiffRelay.Pages;
 
 public partial class MetronomePage
 {
-    static string DefaultInfo => L.T("Discord'da paylaşıyorsan arkadaşların ritmi de duyar. Kayda girmesi için Kayıtlar sayfasından “Çalan her şey”i seç.");
     readonly List<long> _taps = [];
     Metronome _m = new();
     SideOutput? _out;
@@ -22,6 +20,7 @@ public partial class MetronomePage
     public Looper? Loop;
     bool _on, _inEngine;
     public bool Running => _on;
+    public string PatternName => L.T(Selected?.Name ?? "Metronom");
 
     public MetronomePage() { InitializeComponent(); ShowButton(); }
 
@@ -31,38 +30,34 @@ public partial class MetronomePage
         foreach (int b in new[] { 1, 2, 3, 4, 5, 6, 7 })
         {
             var r = new RadioButton { Content = b.ToString(), Style = (Style)FindResource("Seg"), IsChecked = b == s.Beats };
-            r.Checked += (_, _) => { _set.Beats = _m.BeatsPerBar = b; MakeDots(); Changed?.Invoke(); };
+            r.Checked += (_, _) => { _set.Beats = _m.BeatsPerBar = b; ShowPattern(); Changed?.Invoke(); };
             BeatsGrid.Children.Add(r);
         }
         for (int k = 0; k < Groove.All.Length; k++)
         {
             int n = k;
             var r = new RadioButton { Content = L.T(Groove.All[k]?.Name ?? "Metronom"), Style = (Style)FindResource("Seg"), GroupName = "Groove", IsChecked = k == s.Groove };
-            r.Checked += (_, _) => { _set.Groove = n; Apply(); MakeDots(); Changed?.Invoke(); };
+            r.Checked += (_, _) => { _set.Groove = n; Apply(); ShowPattern(); Changed?.Invoke(); };
             GrooveGrid.Children.Add(r);
         }
         BpmSlider.Value = Math.Clamp(s.Bpm, 30, 260); MetroVol.Value = Math.Clamp(s.MetroVolume, 0, 100);
         _loading = false;
-        Apply(); MakeDots();
+        Apply(); ShowPattern();
     }
 
     Groove? Selected => Groove.All[Math.Clamp(_set.Groove, 0, Groove.All.Length - 1)];
 
     void Apply()
     {
-        _m.Groove = Selected; BeatsPanel.IsEnabled = Selected == null; BeatsPanel.Opacity = Selected == null ? 1 : 0.4;
+        _m.Groove = Selected; BeatsPanel.Visibility = Selected == null ? Visibility.Visible : Visibility.Hidden; // davullar hep 4 vuruş
         _m.Bpm = (float)_set.Bpm; _m.BeatsPerBar = _set.Beats;
         _m.Gain = _muted ? 0 : (float)Math.Pow(_set.MetroVolume / 100, 2);
-        BpmText.Text = $"{_set.Bpm:F0}";
+        BpmText.Text = $"{_set.Bpm:F0}"; MetroVolText.Text = L.Pct(_set.MetroVolume);
     }
 
     public void SetMuted(bool m) { _muted = m; Apply(); }
 
-    void MakeDots()
-    {
-        Dots.Children.Clear(); _shown = -2;
-        for (int i = 0; i < (Selected != null ? Groove.Beats : _set.Beats); i++) Dots.Children.Add(new Ellipse { Width = 16, Height = 16, Margin = new(7, 0, 7, 0), Fill = Draw.Raised });
-    }
+    void ShowPattern() { Steps.Set(Selected, _set.Beats); _shown = -2; }
 
     void Bpm_Changed(object s, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -88,7 +83,7 @@ public partial class MetronomePage
     public void Relabel()
     {
         for (int k = 0; k < Groove.All.Length; k++) ((RadioButton)GrooveGrid.Children[k]).Content = L.T(Groove.All[k]?.Name ?? "Metronom");
-        ShowButton(); Info.Text = DefaultInfo;
+        ShowButton(); Info.Say(null); Apply(); Steps.InvalidateVisual();
     }
 
     public float TakePeak() => _m.TakePeak();
@@ -104,9 +99,9 @@ public partial class MetronomePage
     async Task Start()
     {
         if (_busy) return;
-        if (OutputId() == null) { Info.Text = L.T("Çıkış aygıtı bulunamadı. Kulaklığını tak."); return; }
+        if (OutputId() == null) { Info.Say(L.T("Çıkış aygıtı bulunamadı. Kulaklığını tak.")); return; }
         _m = new Metronome(); Apply();
-        _on = true; Info.Text = DefaultInfo;
+        _on = true; Info.Say(null);
         await Route();
         ShowButton();
     }
@@ -125,10 +120,10 @@ public partial class MetronomePage
             if (!_on || OutputId() is not { } id) return;
             var m = _m;
             var o = await Task.Run(() => new SideOutput(id, m));
-            o.Ended += _ => Dispatcher.BeginInvoke(async () => { if (_out == o) { await Stop(); Info.Text = L.T("Çıkış aygıtının bağlantısı kesildiği için ritim durdu."); } });
+            o.Ended += _ => Dispatcher.BeginInvoke(async () => { if (_out == o) { await Stop(); Info.Say(L.T("Çıkış aygıtının bağlantısı kesildiği için ritim durdu.")); } });
             _out = o; _outId = id;
         }
-        catch (Exception x) { Log.Write("Ritim: " + x.Message); _on = false; Info.Text = L.T("Ritim sesi açılamadı. Çıkış aygıtını kontrol et."); }
+        catch (Exception x) { Log.Write("Ritim: " + x.Message); _on = false; Info.Say(L.T("Ritim sesi açılamadı. Çıkış aygıtını kontrol et.")); }
         finally { _busy = false; ShowButton(); }
     }
 
@@ -143,9 +138,8 @@ public partial class MetronomePage
 
     void ShowButton()
     {
-        MetroBtn.Content = Running ? L.T("Ritmi durdur") : L.T("Ritmi başlat");
-        MetroBtn.Background = Running ? Draw.Amber : Draw.Raised;
-        MetroBtn.Foreground = (System.Windows.Media.Brush)FindResource(Running ? "Ink" : "Fg");
+        MetroBtn.Content = Running ? L.T("Ritmi durdur") : L.T("Ritmi başlat"); MetroBtn.Tag = Running ? "\uEE95" : "\uF5B0";
+        MetroBtn.Look(Running ? "Big" : "Primary");
     }
 
     public async void Tick()
@@ -155,8 +149,7 @@ public partial class MetronomePage
         int b = Running ? _m.CurrentBeat : -1;
         if (b == _shown) return;
         _shown = b;
-        for (int i = 0; i < Dots.Children.Count; i++)
-            ((Ellipse)Dots.Children[i]).Fill = i != b ? Draw.Raised : i == 0 ? Draw.Amber : Draw.Fg;
+        Steps.Beat(b);
     }
 
     public void Shutdown() => _out?.Dispose();
