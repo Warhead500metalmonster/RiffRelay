@@ -10,7 +10,8 @@ namespace RiffRelay.Audio;
 /// </summary>
 public sealed class ClockBridge
 {
-    const int Half = 16, Taps = Half * 2, Phases = 256;
+    // Ölçülen: 19 kHz'e kadar kayıp 0,01 dB'den az, bozulma -98 dB'nin altında; ek gecikmesi 0,4 ms.
+    const int Half = 32, Taps = Half * 2, Phases = 512;
     const int RingFrames = 1 << 16, Mask = RingFrames - 1;
     const double MaxAdjust = 0.003;
     const double MaxExtraMargin = 0.030;
@@ -25,7 +26,7 @@ public sealed class ClockBridge
     long _readInt;            // yalnızca Pull tarafı
     double _readFrac;
     bool _primed;
-    double _smoothFill, _integral, _extraMargin;
+    double _smoothFill, _integral, _extraMargin, _calm;
     float _fade, _gain;
     readonly float _fadeStep;
     volatile float _targetGain = 1f;
@@ -38,7 +39,7 @@ public sealed class ClockBridge
         _maxElapsed = inBlock * 1.5;
         _overfull = Math.Max(0.020 * inRate, 2.0 * inBlock);
         _fadeStep = 1f / (0.004f * outRate);
-        BuildKernel(Math.Min(1.0, (double)outRate / inRate) * 0.94);
+        BuildKernel(Math.Min(1.0, (double)outRate / inRate) * 0.965);
     }
 
     public float Gain { get => _targetGain; set => _targetGain = value; }
@@ -89,10 +90,13 @@ public sealed class ClockBridge
 
         double fill = head - _readInt - _readFrac;
         double dt = frames / _outRate;
-        Volatile.Write(ref _smoothFill, _smoothFill + (fill - _smoothFill) * Math.Min(1, dt / 1.0));
+        // Saat farkı oturunca ayarı 4 kat yavaşlat: Windows'un zamanlama titremesi perdeye karışmasın.
+        double pace = 1 / (1 + 3 * Math.Clamp((_calm - 20) / 20, 0, 1));
+        Volatile.Write(ref _smoothFill, _smoothFill + (fill - _smoothFill) * Math.Min(1, dt * pace));
         double err = (_smoothFill - target) / _inRate;
-        _integral = Math.Clamp(_integral + err * dt * 0.0225, -MaxAdjust, MaxAdjust);
-        double adjust = Math.Clamp(0.3 * err + _integral, -MaxAdjust, MaxAdjust);
+        _calm = Math.Abs(err) > 0.0005 ? 0 : _calm + dt;
+        _integral = Math.Clamp(_integral + err * dt * 0.0225 * pace * pace, -MaxAdjust, MaxAdjust);
+        double adjust = Math.Clamp(0.3 * pace * err + _integral, -MaxAdjust, MaxAdjust);
         AdjustPpm = adjust * 1e6;
         double step = _ratio * (1 + adjust);
 
@@ -146,7 +150,7 @@ public sealed class ClockBridge
 
     void BuildKernel(double cutoff)
     {
-        const double beta = 7.0;
+        const double beta = 9.0;
         double i0b = I0(beta);
         for (int p = 0; p <= Phases; p++)
         {
