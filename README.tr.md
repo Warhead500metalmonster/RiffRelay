@@ -25,7 +25,7 @@ Sonraki sürümler kendiliğinden iner ve uygulamayı kapatınca kurulur.
 - Ritme oturan looper: ölçü başında başlar, tam ölçüde kapanır, üstüne kat kat çalınır
 - Akort aleti (Standart, Drop D, Drop C, Open G, DADGAD…)
 - Şarkıya eşlik: tonu bozmadan yavaşlatma, A-B tekrar, tekrar ettikçe hızlanan hız çalışması
-- Yalnızca gitarı ya da çalan her şeyi WAV olarak kaydetme, MP3'e çevirme
+- Yalnızca gitarı ya da çalan her şeyi 24 bit WAV olarak kaydetme, MP3'e çevirme
 - USB çıkınca bekler, geri takılınca devam eder
 - Türkçe ve İngilizce
 

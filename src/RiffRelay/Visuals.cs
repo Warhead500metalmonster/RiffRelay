@@ -8,7 +8,7 @@ namespace RiffRelay;
 /// <summary>App.xaml'deki renklerin çizim kodundaki karşılığı.</summary>
 static class Draw
 {
-    public static readonly Brush Amber = B("#F29B38"), Green = B("#43C07A"), Red = B("#E5484D"), Warn = B("#F2D054"), Line = B("#2E3138"), Dim = B("#9DA3AE"),
+    public static readonly Brush Amber = B("#F29B38"), Green = B("#43C07A"), Red = B("#E5484D"), Warn = B("#F2D054"), Dim = B("#9DA3AE"),
         Fg = B("#F2F3F5"), Raised = B("#282A31"), Select = B("#3A3D46"), Slot = B("#0B0C0E"), GreenDim = B("#1E3A2B");
     static Brush B(string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
     static readonly Typeface Face = new("Segoe UI"), Semi = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);

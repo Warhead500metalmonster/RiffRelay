@@ -267,12 +267,12 @@ public sealed class AudioEngine : IDisposable
             {
                 // Windows'un ve kulaklık yazılımının "ses iyileştirme" işlemleri (gürültü engelleme, ekolayzer) gitarı bozmasın.
                 // Aygıt ham modu desteklemiyorsa ya da ham açılmıyorsa olağan modda açılır.
-                if (attempt < 2 && !loopback)
+                if (attempt % 2 == 0 && !loopback)
                     try { client.SetClientProperties(AudioStreamCategory.Other, AudioClientStreamOptions.Raw); } catch { }
                 fmt = client.MixFormat;
                 if (fmt.BitsPerSample != 32) throw new NotSupportedException(L.T("Aygıtın ses biçimi desteklenmiyor."));
                 low = false;
-                if (attempt == 0 && !loopback && _opt.Mode != LatencyMode.Guvenli && client.SupportsAudioClient3)
+                if (attempt < 2 && !loopback && _opt.Mode != LatencyMode.Guvenli && client.SupportsAudioClient3)
                 {
                     var p = client.GetSharedModeEnginePeriod(fmt);
                     uint want = p.MinPeriodInFrames;
@@ -294,8 +294,8 @@ public sealed class AudioEngine : IDisposable
             catch (Exception e)
             {
                 client.Dispose();
-                // Aygıt gittiyse tekrar deneme; IAudioClient3 reddedildiyse klasik yola, o da olmazsa ham olmayan sese düş.
-                if (attempt > 1 || (uint)e.HResult == 0x88890004) throw;
+                // Aygıt gittiyse tekrar deneme. Sıra: ham + düşük gecikme, olağan + düşük gecikme, ham klasik, olağan klasik.
+                if (attempt > 2 || (uint)e.HResult == 0x88890004) throw;
             }
         }
     }

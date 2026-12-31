@@ -25,7 +25,7 @@ New versions download by themselves and install when you close the app.
 - Looper that locks to the rhythm: it starts on the bar, closes on the bar, and takes as many layers as you like
 - Tuner (Standard, Drop D, Drop C, Open G, DADGAD and more)
 - Play along with a song: slow it down without changing pitch, repeat a section, and let the speed trainer bring you back up to tempo
-- Record just the guitar or everything you hear as WAV, and turn it into MP3
+- Record just the guitar or everything you hear as 24-bit WAV, and turn it into MP3
 - Waits if the USB cable comes out and carries on when it's back
 - English and Turkish
 

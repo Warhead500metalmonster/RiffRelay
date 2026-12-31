@@ -31,19 +31,21 @@ public partial class MainWindow : Window
     DeviceSnapshot _snap = new([], [], null);
     bool _barMetro, _saveSoon, _want, _busy, _loading = true, _closing;
     volatile bool _dirty = true;
-    long _retryAt, _listenAt, _clipUntil, _noteUntil, _dropAt;
+    long _retryAt, _listenAt, _clipUntil, _noteUntil, _roughFrom;
+    readonly long[] _dropAt = new long[3];
+    AudioEngine? _roughFor;
     Action? _warnDo;
     string? _fault;
     bool? _listen;
-    int _frame, _loggedDrops, _dropBase, _sweeps;
+    int _frame, _loggedDrops, _sweeps;
     long _sweepAt;
     double _maxPause, _sumPause;
 
     public MainWindow()
     {
         InitializeComponent();
-        Width = Math.Min(Math.Max(_set.Width ?? 0, Width), SystemParameters.WorkArea.Width);
-        Height = Math.Min(Math.Max(_set.Height ?? 0, Height), SystemParameters.WorkArea.Height);
+        Width = Math.Clamp(_set.Width ?? Width, MinWidth, Math.Max(MinWidth, SystemParameters.WorkArea.Width));
+        Height = Math.Clamp(_set.Height ?? Height, MinHeight, Math.Max(MinHeight, SystemParameters.WorkArea.Height));
         Topmost = _set.TopMost;
         (_set.Language switch { "tr" => LangTr, "en" => LangEn, _ => LangAuto }).IsChecked = true;
         TopSwitch.IsChecked = _set.TopMost; KeySwitch.IsChecked = _set.GlobalMuteKey; UpdSwitch.IsChecked = _set.AutoUpdate; AutoSwitch.IsChecked = _set.AutoStart;
@@ -128,7 +130,7 @@ public partial class MainWindow : Window
 
     void Keys_Down(object s, KeyEventArgs e)
     {
-        if (e.IsRepeat) return;
+        if (e.IsRepeat) { e.Handled = e.Key == Key.Space && NavLoop.IsChecked == true; return; } // basılı tutulan boşluk odaktaki düğmeye de basmasın
         if (e.Key == Key.F2) Start_Click(s, e);
         else if (e.Key == Key.F3) Mute_Click(s, e);
         else if (e.Key == Key.F4) Rec_Click(s, e);
@@ -402,7 +404,7 @@ public partial class MainWindow : Window
         StartBtn.Look(_want ? "Big" : "Primary");
         bool rec = _engine?.Recorder != null;
         int drops = _engine?.Dropouts ?? 0;
-        bool rough = Rough(drops) && run && !rec && _set.Mode != LatencyMode.Guvenli;
+        bool rough = Rough(drops) && run && !rec && !LoopPage.Capturing && _set.Mode != LatencyMode.Guvenli;
 
         string? warn = null, act = null; _warnDo = OpenDevices;
         if (i == null)
@@ -443,13 +445,20 @@ public partial class MainWindow : Window
         InputBox.IsEnabled = OutputBox.IsEnabled = ModeLow.IsEnabled = ModeNormal.IsEnabled = ModeSafe.IsEnabled = !rec;
     }
 
-    // Son yarım dakikada en az üç kesinti: ses gerçekten takılıyor.
+    // Son yarım dakikada en az üç ayrı kesinti: ses gerçekten takılıyor. Başlangıçtaki ilk saniyeler sayılmaz.
     bool Rough(int drops)
     {
         long now = Environment.TickCount64;
-        if (drops < _loggedDrops) _dropBase = 0;
-        if (drops > _loggedDrops) { if (now - _dropAt > 30000) _dropBase = _loggedDrops; _dropAt = now; }
-        return drops - _dropBase >= 3 && now - _dropAt < 30000;
+        if (_engine != _roughFor) { _roughFor = _engine; _roughFrom = now + 5000; Array.Clear(_dropAt); }
+        if (drops > _loggedDrops && now > _roughFrom) { _dropAt[0] = _dropAt[1]; _dropAt[1] = _dropAt[2]; _dropAt[2] = now; }
+        return _dropAt[0] > 0 && now - _dropAt[0] < 30000;
+    }
+
+    // Kapalı listede tekerlek aygıtı değiştirmesin, sayfayı kaydırsın.
+    void Device_Wheel(object s, MouseWheelEventArgs e)
+    {
+        if (((ComboBox)s).IsDropDownOpen) return;
+        e.Handled = true; PageSet.ScrollToVerticalOffset(PageSet.VerticalOffset - e.Delta);
     }
 
     void OpenDevices() { NavSet.IsChecked = true; PageSet.ScrollToTop(); }
@@ -458,12 +467,13 @@ public partial class MainWindow : Window
     void Warn_Click(object s, RoutedEventArgs e) => _warnDo?.Invoke();
     void Device_Click(object s, RoutedEventArgs e) => OpenDevices();
 
-    void Note(string? text, bool takes = false)
+    void Note(string? text, bool takes = false, bool stay = false)
     {
         RecText.Text = text ?? ""; NoteBtn.Visibility = takes ? Visibility.Visible : Visibility.Collapsed;
         NoteBox.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
-        _noteUntil = Environment.TickCount64 + 8000;
+        _noteUntil = stay ? long.MaxValue : Environment.TickCount64 + 8000;
     }
+    void NoteClose_Click(object s, RoutedEventArgs e) => Note(null);
     void Note_Click(object s, RoutedEventArgs e) { Note(null); NavTakes.IsChecked = true; }
 
     // ---- Düğmeler ----
@@ -548,7 +558,7 @@ public partial class MainWindow : Window
         // Kayıtlar sayfasındayken yeni kayıt zaten listede görünür.
         if (r.Error != null || early || NavTakes.IsChecked != true) Note(
         r.Error != null ? L.F("{0} Kaydedilen kısım: {1}", r.Error, Path.GetFileName(r.Path))
-        : (early ? L.T("Bağlantı kesildiği için kayıt burada bitti. ") : L.T("Kaydedildi: ")) + $"{Path.GetFileName(r.Path)} ({r.Duration:mm\\:ss})", true);
+        : (early ? L.T("Bağlantı kesildiği için kayıt burada bitti. ") : L.T("Kaydedildi: ")) + $"{Path.GetFileName(r.Path)} ({r.Duration:mm\\:ss})", true, stay: early || r.Error != null);
         if (NavTakes.IsChecked == true) Takes.Refresh();
     }
 

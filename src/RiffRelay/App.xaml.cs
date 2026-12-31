@@ -36,7 +36,9 @@ public partial class App : Application
         Audio.WavRecorder.Prepare();
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         L.Set(Settings.Load().Language);
-        new MainWindow().Show();
+        var w = new MainWindow();
+        if (Program.Offscreen) { w.ShowActivated = w.ShowInTaskbar = false; w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = w.Top = -20000; }
+        w.Show();
     }
 
     // Pencere arkadayken Windows 11 işlemciyi kısmasın; yoksa ses takılabilir.

@@ -128,7 +128,7 @@
         <ScrollViewer x:Name="PageLoop" Style="{StaticResource Page}"><p:LooperPage x:Name="LoopPage"/></ScrollViewer>
         <p:RecordingsPage x:Name="Takes" Margin="0,0,20,0" Visibility="Collapsed"/>
 
-        <ScrollViewer x:Name="PageHelp" Style="{StaticResource Page}">
+        <ScrollViewer x:Name="PageHelp" Focusable="True" Style="{StaticResource Page}">
           <DockPanel>
             <DockPanel Style="{StaticResource Head}"><TextBlock Style="{StaticResource H1}" Text="{g:T 'Discord\'da paylaş'}"/></DockPanel>
             <Grid VerticalAlignment="Top">
@@ -168,10 +168,10 @@
             <Border Style="{StaticResource CardBox}" Padding="0">
               <StackPanel>
                 <HeaderedContentControl Style="{StaticResource Row}" BorderThickness="0" Header="{g:T 'Giriş (gitar)'}">
-                  <ComboBox x:Name="InputBox" Width="440" ItemTemplate="{StaticResource Dev}" SelectionChanged="Input_Changed" AutomationProperties.Name="{g:T 'Giriş'}"/>
+                  <ComboBox x:Name="InputBox" PreviewMouseWheel="Device_Wheel" Width="440" ItemTemplate="{StaticResource Dev}" SelectionChanged="Input_Changed" AutomationProperties.Name="{g:T 'Giriş'}"/>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource Row}" Header="{g:T 'Çıkış (kulaklık)'}">
-                  <ComboBox x:Name="OutputBox" Width="440" ItemTemplate="{StaticResource Dev}" SelectionChanged="Output_Changed" AutomationProperties.Name="{g:T 'Çıkış'}"/>
+                  <ComboBox x:Name="OutputBox" PreviewMouseWheel="Device_Wheel" Width="440" ItemTemplate="{StaticResource Dev}" SelectionChanged="Output_Changed" AutomationProperties.Name="{g:T 'Çıkış'}"/>
                 </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource Row}">
                   <HeaderedContentControl.Header>
@@ -255,6 +255,7 @@
         <!-- Kısa süre görünen bildirim -->
         <Border x:Name="NoteBox" Visibility="Collapsed" Background="{StaticResource Select}" CornerRadius="8" Padding="16,6,6,6" Margin="0,-4,20,0" VerticalAlignment="Top" HorizontalAlignment="Center" MaxWidth="700">
           <DockPanel>
+            <Button x:Name="NoteClose" DockPanel.Dock="Right" Style="{StaticResource Btn}" Height="32" Margin="6,0,0,0" Content="{g:T 'Kapat'}" Click="NoteClose_Click"/>
             <Button x:Name="NoteBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Height="32" Margin="16,0,0,0" Content="{g:T 'Kayıtlara git'}" Click="Note_Click"/>
             <TextBlock x:Name="RecText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,6,10,6" AutomationProperties.LiveSetting="Polite"/>
           </DockPanel>

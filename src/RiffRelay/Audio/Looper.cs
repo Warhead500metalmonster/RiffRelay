@@ -216,7 +216,9 @@ public sealed class Looper
                 if (Math.Abs(_guitar - _g) < 1e-4f) _g = _guitar;
                 float inL = s[i] * _g, inR = s[i + 1] * _g, outL = 0, outR = 0;
                 bool playing = _state is LoopState.Playing or LoopState.Overdub;
-                _l += ((playing ? _loop : 0) - _l) * 0.004f;
+                float loop = playing ? _loop : 0;
+                _l += (loop - _l) * 0.004f;
+                if (Math.Abs(loop - _l) < 1e-4f) _l = loop;
                 if (_state == LoopState.Recording)
                 {
                     if (_synced)

@@ -44,10 +44,8 @@ public partial class LooperPage
         {
             await Task.Run(() =>
             {
-                using var w = new WaveFileWriter(path, new WaveFormat(x.Rate, 16, 2));
-                var b = new short[x.Stereo.Length];
-                for (int i = 0; i < b.Length; i++) b[i] = (short)Math.Clamp(x.Stereo[i] * 32768f, -32768, 32767);
-                w.WriteSamples(b, 0, b.Length);
+                using var w = new WaveFileWriter(path, new WaveFormat(x.Rate, 24, 2));
+                for (int i = 0; i < x.Stereo.Length; i++) w.WriteSample(Math.Clamp(x.Stereo[i], -1f, 0.9999999f));
             });
             LoopInfo.Text = L.F("Kayıtlara eklendi: {0}", Path.GetFileNameWithoutExtension(path));
         }
@@ -55,6 +53,8 @@ public partial class LooperPage
         finally { _busy = false; }
     }
 
+    /// <summary>Döngüye yazılıyor; ses şimdi yeniden başlatılırsa çalınan kaybolur.</summary>
+    public bool Capturing => Loop.State is LoopState.Armed or LoopState.Recording or LoopState.Overdub;
     public bool Active => Loop.State is not (LoopState.Empty or LoopState.Stopped);
     public string Status => Loop.State == LoopState.Empty ? L.T("Döngü yok") : LoopStatus.Text;
 

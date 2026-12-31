@@ -318,4 +318,13 @@ public class AudioTests
         Run(t, 1.0); Assert.Equal(0.95, t.Speed, 3);
         Run(t, 12); Assert.Equal(1.0, t.Speed, 3); Assert.True(t.Playing);
     }
+
+    [Fact]
+    public void Muted_loop_is_exactly_silent()
+    {
+        var l = new Looper(); l.Attach(44100); l.Press(); Feed(l, _ => 0.3f, 0, 44100); l.Press();
+        l.LoopGain = 0; l.GuitarGain = 0;
+        var o = Feed(l, _ => 0.3f, 0, 44100 * 2);
+        Assert.All(o.Skip(44100 * 2).Take(4410), v => Assert.Equal(0f, v)); // sıfıra çok yakın sayılar işlemciyi yoruyordu
+    }
 }
