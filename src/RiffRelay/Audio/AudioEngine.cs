@@ -101,7 +101,7 @@ public sealed class AudioEngine : IDisposable
         using var en = new MMDeviceEnumerator();
         using var dev = en.GetDevice(_opt.InputId);
         using var ev = new AutoResetEvent(false);
-        using var client = Open(dev, ev, _opt.InputIsLoopback, true, out var fmt, out int period, out bool low);
+        using var client = Open(dev, ev, _opt.InputIsLoopback, out var fmt, out int period, out bool low);
         InRate = fmt.SampleRate; InPeriod = period; InLowLatency = low;
         _capOpen.Set();
         if (!WaitForBridge()) return;
@@ -183,7 +183,7 @@ public sealed class AudioEngine : IDisposable
         using var en = new MMDeviceEnumerator();
         using var dev = en.GetDevice(_opt.OutputId);
         using var ev = new AutoResetEvent(false);
-        using var client = Open(dev, ev, false, false, out var fmt, out int period, out bool low);
+        using var client = Open(dev, ev, false, out var fmt, out int period, out bool low);
         OutRate = fmt.SampleRate; OutPeriod = period; OutLowLatency = low;
         // Discord görüşmesi açıkken Windows'un gitarı kısmasını engelle.
         try { dev.AudioSessionManager.AudioSessionControl.SetDuckingPreference(true); } catch { }
@@ -256,7 +256,7 @@ public sealed class AudioEngine : IDisposable
         finally { try { client.Stop(); } catch { } }
     }
 
-    AudioClient Open(MMDevice dev, AutoResetEvent ev, bool loopback, bool raw,
+    AudioClient Open(MMDevice dev, AutoResetEvent ev, bool loopback,
         out WaveFormat fmt, out int period, out bool low)
     {
         var flags = AudioClientStreamFlags.EventCallback | (loopback ? AudioClientStreamFlags.Loopback : 0);
@@ -265,8 +265,9 @@ public sealed class AudioEngine : IDisposable
             var client = dev.CreateAudioClient();
             try
             {
-                // Windows'un "ses iyileştirme" (gürültü engelleme vb.) işlemleri gitarı bozmasın.
-                if (raw && !loopback)
+                // Windows'un ve kulaklık yazılımının "ses iyileştirme" işlemleri (gürültü engelleme, ekolayzer) gitarı bozmasın.
+                // Aygıt ham modu desteklemiyorsa ya da ham açılmıyorsa olağan modda açılır.
+                if (attempt < 2 && !loopback)
                     try { client.SetClientProperties(AudioStreamCategory.Other, AudioClientStreamOptions.Raw); } catch { }
                 fmt = client.MixFormat;
                 if (fmt.BitsPerSample != 32) throw new NotSupportedException(L.T("Aygıtın ses biçimi desteklenmiyor."));
@@ -293,8 +294,8 @@ public sealed class AudioEngine : IDisposable
             catch (Exception e)
             {
                 client.Dispose();
-                // Aygıt gittiyse tekrar deneme; IAudioClient3 reddedildiyse klasik yola düş.
-                if (attempt > 0 || (uint)e.HResult == 0x88890004) throw;
+                // Aygıt gittiyse tekrar deneme; IAudioClient3 reddedildiyse klasik yola, o da olmazsa ham olmayan sese düş.
+                if (attempt > 1 || (uint)e.HResult == 0x88890004) throw;
             }
         }
     }

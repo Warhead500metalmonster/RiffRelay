@@ -39,11 +39,18 @@ public sealed class PracticeTrack : IWaveProvider
     {
         using var r = new MediaFoundationReader(path);
         var f = r.WaveFormat;
-        if (f.BitsPerSample != 16) throw new NotSupportedException(L.T("Bu ses biçimi desteklenmiyor."));
+        if (f.BitsPerSample is not (16 or 24)) throw new NotSupportedException(L.T("Bu ses biçimi desteklenmiyor."));
         if (r.TotalTime.TotalMinutes > 20) throw new NotSupportedException(L.T("Şarkı 20 dakikadan uzun olamaz."));
         var ms = new System.IO.MemoryStream((int)Math.Max(r.Length, 4096));
         var buf = new byte[f.AverageBytesPerSecond];
         for (int n; (n = r.Read(buf.AsSpan())) > 0;) ms.Write(buf, 0, n);
+        if (f.BitsPerSample == 24)
+        {
+            // 24 bit: her örneğin üst iki baytı.
+            var b = ms.GetBuffer(); int k = 0;
+            for (int i = 0; i + 2 < ms.Length; i += 3) { b[k++] = b[i + 1]; b[k++] = b[i + 2]; }
+            ms.SetLength(k);
+        }
         var src = MemoryMarshal.Cast<byte, short>(ms.GetBuffer().AsSpan(0, (int)ms.Length));
         int ch = f.Channels, frames = src.Length / ch;
         if (frames < N) throw new NotSupportedException(L.T("Dosyada çalınacak ses yok."));

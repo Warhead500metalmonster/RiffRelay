@@ -2,7 +2,7 @@ using NAudio.Wave;
 
 namespace RiffRelay.Audio;
 
-/// <summary>Sesi ayrı bir iş parçacığında diske yazar; disk yavaşlasa da canlı ses beklemez.</summary>
+/// <summary>Sesi ayrı bir iş parçacığında 24 bit WAV olarak diske yazar (16 bit, sönen notaları pürüzlendiriyordu); disk yavaşlasa da canlı ses beklemez.</summary>
 public sealed class WavRecorder : IDisposable
 {
     const int Frames = 1 << 18, Mask = Frames - 1; // ~5 sn
@@ -26,7 +26,7 @@ public sealed class WavRecorder : IDisposable
     {
         Path = path; _rate = rate;
         _ring = Interlocked.Exchange(ref _spare, null) ?? Warm();
-        _writer = new WaveFileWriter(path, new WaveFormat(rate, 16, 2));
+        _writer = new WaveFileWriter(path, new WaveFormat(rate, 24, 2));
         _thread = new Thread(Run) { IsBackground = true, Name = "Kayıt" };
         _thread.Start();
     }
@@ -46,7 +46,7 @@ public sealed class WavRecorder : IDisposable
 
     void Run()
     {
-        var buf = new short[8192];
+        var buf = new float[8192];
         int sinceFlush = 0;
         try
         {
@@ -60,7 +60,7 @@ public sealed class WavRecorder : IDisposable
                     for (int i = 0; i < n; i++)
                     {
                         int p = (int)((_r + i) & Mask) * 2;
-                        buf[i * 2] = ToShort(_ring[p]); buf[i * 2 + 1] = ToShort(_ring[p + 1]);
+                        buf[i * 2] = _ring[p]; buf[i * 2 + 1] = _ring[p + 1];
                     }
                     _writer.WriteSamples(buf, 0, n * 2);
                     Volatile.Write(ref _r, _r + n);
@@ -75,8 +75,6 @@ public sealed class WavRecorder : IDisposable
         catch (Exception e) { Error = L.T("Kayıt yazılamadı: ") + e.Message; }
         try { _writer.Dispose(); } catch (Exception e) { Error ??= L.T("Kayıt kapatılamadı: ") + e.Message; }
     }
-
-    static short ToShort(float v) => (short)Math.Clamp(MathF.Round(v * 32768f), -32768f, 32767f);
 
     public void Dispose() { _stop = true; if (_thread.Join(5000)) Interlocked.CompareExchange(ref _spare, _ring, null); }
 }

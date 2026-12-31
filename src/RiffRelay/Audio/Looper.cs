@@ -212,6 +212,8 @@ public sealed class Looper
                 }
 
                 _g += (_guitar - _g) * 0.002f;
+                // Tam değere otur: %100'de ses hiç değişmesin, sessizde sıfıra yakın sayılar işlemciyi yormasın.
+                if (Math.Abs(_guitar - _g) < 1e-4f) _g = _guitar;
                 float inL = s[i] * _g, inR = s[i + 1] * _g, outL = 0, outR = 0;
                 bool playing = _state is LoopState.Playing or LoopState.Overdub;
                 _l += ((playing ? _loop : 0) - _l) * 0.004f;

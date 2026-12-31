@@ -33,7 +33,7 @@ public sealed class SideOutput : IDisposable
     }
 }
 
-/// <summary>16 bit WAV kaydını çalar; konum değiştirme ve ses seviyesi destekler.</summary>
+/// <summary>16 ya da 24 bit WAV kaydını çalar; konum değiştirme ve ses seviyesi destekler.</summary>
 public sealed class TakeSource : IWaveProvider, IDisposable
 {
     readonly WaveFileReader _r;
@@ -44,7 +44,7 @@ public sealed class TakeSource : IWaveProvider, IDisposable
     public TakeSource(string path)
     {
         _r = new WaveFileReader(path);
-        if (_r.WaveFormat.BitsPerSample != 16) { _r.Dispose(); throw new NotSupportedException(L.T("Bu WAV biçimi burada çalınamıyor.")); }
+        if (_r.WaveFormat.BitsPerSample is not (16 or 24)) { _r.Dispose(); throw new NotSupportedException(L.T("Bu WAV biçimi burada çalınamıyor.")); }
     }
 
     public WaveFormat WaveFormat => _r.WaveFormat;
@@ -62,7 +62,15 @@ public sealed class TakeSource : IWaveProvider, IDisposable
             if (_closed) return 0;
             int n = _r.Read(buffer);
             float g = Gain;
-            foreach (ref short s in MemoryMarshal.Cast<byte, short>(buffer[..n])) s = (short)Math.Clamp(s * g, -32768, 32767);
+            if (g == 1) return n;
+            if (_r.WaveFormat.BitsPerSample == 16)
+                foreach (ref short s in MemoryMarshal.Cast<byte, short>(buffer[..n])) s = (short)Math.Clamp(s * g, -32768, 32767);
+            else
+                for (int i = 0; i + 2 < n; i += 3)
+                {
+                    int v = Math.Clamp((int)((buffer[i] | buffer[i + 1] << 8 | (sbyte)buffer[i + 2] << 16) * g), -8388608, 8388607);
+                    buffer[i] = (byte)v; buffer[i + 1] = (byte)(v >> 8); buffer[i + 2] = (byte)(v >> 16);
+                }
             return n;
         }
     }
